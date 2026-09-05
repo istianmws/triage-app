@@ -56,15 +56,17 @@ export const PrintView: React.FC<PrintViewProps> = ({ record }) => {
         {/* Kop Surat Medis */}
         <div className="border-b-2 border-slate-900 pb-4 mb-6 flex items-center justify-between">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-red-600 text-white flex items-center justify-center font-black text-xl tracking-tighter">
-              119
-            </div>
+            <img
+              src="/mas-gono.jpg"
+              alt="Mas Gono"
+              className="w-14 h-14 rounded-full object-cover border-2 border-slate-900 flex-shrink-0 shadow-sm"
+            />
             <div>
               <h1 className="text-lg sm:text-xl font-black uppercase tracking-tight text-slate-900">
-                PSC 119 EMERGENCY MEDICAL SERVICES
+                MAS GONO — EMERGENCY & DISASTER EDUCATOR
               </h1>
               <p className="text-xs text-slate-600 font-medium">
-                LEMBAR SERAH TERIMA TRIASE LAPANGAN — METODE TC-START (TRANSCULTURAL NURSING)
+                LEMBAR SERAH TERIMA TRIASE LAPANGAN — METODE TC-START PREHOSPITAL
               </p>
             </div>
           </div>
@@ -244,37 +246,43 @@ export const PrintView: React.FC<PrintViewProps> = ({ record }) => {
             <h3 className="font-bold text-xs uppercase tracking-wider text-slate-500 mb-3 border-b pb-1">
               D. ASESMEN TRANSCULTURAL NURSING
             </h3>
-            <div className="space-y-1.5 text-xs sm:text-sm">
-              <div className="flex items-center gap-2">
-                <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural.bahasaDipahami ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
-                  {record.transcultural.bahasaDipahami ? '✓' : '✗'}
-                </span>
-                <span>Bahasa komunikasi dipahami pasien</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural.genderDiperhatikan ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
-                  {record.transcultural.genderDiperhatikan ? '✓' : '✗'}
-                </span>
-                <span>Sensitivitas gender & privasi diperhatikan</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural.nyeriEkspresiDiperhatikan ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
-                  {record.transcultural.nyeriEkspresiDiperhatikan ? '✓' : '✗'}
-                </span>
-                <span>Ekspresi nyeri kultural direspons empatik</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural.dukunganKeluargaDilibatkan ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
-                  {record.transcultural.dukunganKeluargaDilibatkan ? '✓' : '✗'}
-                </span>
-                <span>Dukungan keluarga / pendamping dilibatkan</span>
-              </div>
-              {record.transcultural.catatan && (
-                <div className="mt-2 pt-2 border-t border-slate-200 text-xs italic text-slate-700 bg-white p-2 rounded">
-                  "{record.transcultural.catatan}"
+            {record.transcultural ? (
+              <div className="space-y-1.5 text-xs sm:text-sm">
+                <div className="flex items-center gap-2">
+                  <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural?.bahasaDipahami ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
+                    {record.transcultural?.bahasaDipahami ? '✓' : '✗'}
+                  </span>
+                  <span>Bahasa komunikasi dipahami pasien</span>
                 </div>
-              )}
-            </div>
+                <div className="flex items-center gap-2">
+                  <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural?.genderDiperhatikan ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
+                    {record.transcultural?.genderDiperhatikan ? '✓' : '✗'}
+                  </span>
+                  <span>Sensitivitas gender & privasi diperhatikan</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural?.nyeriEkspresiDiperhatikan ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
+                    {record.transcultural?.nyeriEkspresiDiperhatikan ? '✓' : '✗'}
+                  </span>
+                  <span>Ekspresi nyeri kultural direspons empatik</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <span className={`w-4 h-4 rounded flex items-center justify-center text-xs font-black ${record.transcultural?.dukunganKeluargaDilibatkan ? 'bg-emerald-600 text-white' : 'bg-slate-200 text-slate-400'}`}>
+                    {record.transcultural?.dukunganKeluargaDilibatkan ? '✓' : '✗'}
+                  </span>
+                  <span>Dukungan keluarga / pendamping dilibatkan</span>
+                </div>
+                {record.transcultural?.catatan && (
+                  <div className="mt-2 pt-2 border-t border-slate-200 text-xs italic text-slate-700 bg-white p-2 rounded">
+                    "{record.transcultural.catatan}"
+                  </div>
+                )}
+              </div>
+            ) : (
+              <div className="text-xs text-slate-500 italic py-2">
+                (Asesmen budaya belum dilengkapi pada saat cetak lembar ini)
+              </div>
+            )}
           </div>
         </div>
 
@@ -295,7 +303,7 @@ export const PrintView: React.FC<PrintViewProps> = ({ record }) => {
         {/* Kolom Tanda Tangan Serah Terima */}
         <div className="border-t-2 border-slate-900 pt-4 mt-8 grid grid-cols-2 gap-8 text-xs sm:text-sm">
           <div className="text-center">
-            <p className="text-slate-600">Petugas Lapangan PSC 119</p>
+            <p className="text-slate-600">Responder / Petugas Lapangan</p>
             <div className="h-16 flex items-end justify-center">
               <p className="font-bold text-slate-900 underline">{record.namaPetugas}</p>
             </div>
@@ -313,7 +321,7 @@ export const PrintView: React.FC<PrintViewProps> = ({ record }) => {
 
         {/* Footer info */}
         <div className="mt-8 pt-3 border-t border-slate-200 text-center text-[10px] text-slate-500">
-          Dokumen ini dicetak otomatis dari Sistem Aplikasi TC-START Prehospital PSC 119. Waktu Cetak: {new Date().toLocaleString('id-ID')}.
+          Dokumen ini dicetak otomatis dari Sistem Aplikasi TC-START Mas Gono (Emergency & Disaster Educator). Waktu Cetak: {new Date().toLocaleString('id-ID')}.
         </div>
       </div>
     </div>

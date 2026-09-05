@@ -30,7 +30,7 @@ const INITIAL_SEEDS: TriageRecord[] = [
     id: 'seed-001',
     noKasus: 'TCS-20260820-001',
     namaPasien: 'Ny. Siti Aminah (48 th)',
-    namaPetugas: 'Ahmad S., Ners - PSC 119',
+    namaPetugas: 'Mas Gono - Emergency Responder',
     lokasiKejadian: 'Simpang Tiga Jl. Pemuda, Magelang',
     waktuKejadian: new Date(Date.now() - 3600000 * 2).toISOString(),
     waktuKategori: 'pagi',
@@ -63,7 +63,7 @@ const INITIAL_SEEDS: TriageRecord[] = [
     id: 'seed-002',
     noKasus: 'TCS-20260820-002',
     namaPasien: 'Tn. Joko Prakoso (32 th)',
-    namaPetugas: 'Ahmad S., Ners - PSC 119',
+    namaPetugas: 'Mas Gono - Emergency Responder',
     lokasiKejadian: 'Jl. Ahmad Yani No. 45',
     waktuKejadian: new Date(Date.now() - 3600000 * 4).toISOString(),
     waktuKategori: 'pagi',
@@ -96,7 +96,7 @@ const INITIAL_SEEDS: TriageRecord[] = [
     id: 'seed-003',
     noKasus: 'TCS-20260820-003',
     namaPasien: 'Sdr. Dimas Wahyu (21 th)',
-    namaPetugas: 'Rina P., Amd.Kep - PSC 119',
+    namaPetugas: 'Tim Mas Gono - Paramedis',
     lokasiKejadian: 'Area Pasar Rejowinangun',
     waktuKejadian: new Date(Date.now() - 3600000 * 6).toISOString(),
     waktuKategori: 'pagi',
@@ -191,34 +191,66 @@ export function saveTriageRecord(recordData: Omit<TriageRecord, 'id' | 'noKasus'
     rrKategori: recordData.rrKategori,
     nadiRadialTeraba: recordData.nadiRadialTeraba,
     crt: recordData.crt,
+    skorNyeri: recordData.skorNyeri,
     statusMentalAvpu: recordData.statusMentalAvpu,
   });
 
+  const existingRecord = recordData.id ? records.find((r) => r.id === recordData.id) : undefined;
   const now = new Date().toISOString();
-  const id = recordData.id || `tcs-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
-  const noKasus = recordData.noKasus || generateNoKasus(records.length);
+  const recordId = recordData.id || `tcs-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`;
+  const noKasus = recordData.noKasus || (existingRecord ? existingRecord.noKasus : generateNoKasus(records.length));
 
   const fullRecord: TriageRecord = {
     ...recordData,
-    id,
+    id: recordId,
     noKasus,
     hasilKategori: result.kategori,
     hasilPrioritas: result.prioritas,
     alasanKategori: result.penjelasan,
-    createdAt: now,
+    createdAt: existingRecord ? existingRecord.createdAt : now,
+    updatedAt: existingRecord ? now : undefined,
   };
 
   if (typeof window !== 'undefined') {
-    const updated = [fullRecord, ...records.filter((r) => r.id !== id)];
+    const updated = [fullRecord, ...records.filter((r) => r.id !== recordId)];
     localStorage.setItem(STORAGE_KEY, JSON.stringify(updated));
   }
 
   return fullRecord;
 }
 
+export function updateTriageRecord(id: string, updates: Partial<TriageRecord>): TriageRecord | null {
+  const records = getTriageRecords();
+  const index = records.findIndex((r) => r.id === id || r.noKasus === id);
+  if (index === -1) return null;
+
+  const existing = records[index];
+  const updated: TriageRecord = {
+    ...existing,
+    ...updates,
+    id: existing.id,
+    noKasus: existing.noKasus,
+    createdAt: existing.createdAt,
+    updatedAt: new Date().toISOString(),
+  };
+
+  records[index] = updated;
+
+  if (typeof window !== 'undefined') {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify(records));
+      window.dispatchEvent(new CustomEvent('triage_record_updated', { detail: { id: existing.id } }));
+    } catch (err) {
+      console.error('Error updating triage record in localStorage:', err);
+    }
+  }
+
+  return updated;
+}
+
 export function getSavedOfficerName(): string {
-  if (typeof window === 'undefined') return 'Petugas PSC 119';
-  return localStorage.getItem(OFFICER_KEY) || 'Petugas PSC 119';
+  if (typeof window === 'undefined') return 'Mas Gono';
+  return localStorage.getItem(OFFICER_KEY) || 'Mas Gono';
 }
 
 export function setSavedOfficerName(name: string): void {
@@ -228,8 +260,8 @@ export function setSavedOfficerName(name: string): void {
 }
 
 export function getSavedUnitName(): string {
-  if (typeof window === 'undefined') return 'PSC 119 Garda Waluyo';
-  return localStorage.getItem(UNIT_KEY) || 'PSC 119 Garda Waluyo';
+  if (typeof window === 'undefined') return 'Mas Gono Emergency Responder';
+  return localStorage.getItem(UNIT_KEY) || 'Mas Gono Emergency Responder';
 }
 
 export function setSavedUnitName(unit: string): void {

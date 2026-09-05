@@ -18,6 +18,7 @@ import {
   FileSpreadsheet,
 } from 'lucide-react';
 import { exportTriageToExcel } from '../../lib/triage-excel';
+import { LengkapiDataModal } from './LengkapiDataModal';
 
 export const DataPasienList: React.FC = () => {
   const [records, setRecords] = useState<TriageRecord[]>(() => getTriageRecords());
@@ -26,8 +27,12 @@ export const DataPasienList: React.FC = () => {
   const [dariTanggal, setDariTanggal] = useState('');
   const [sampaiTanggal, setSampaiTanggal] = useState('');
 
+  // Modal State for Lengkapi Data
+  const [selectedRecordForModal, setSelectedRecordForModal] = useState<TriageRecord | null>(null);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
   // Load records on mount & filter change
-  useEffect(() => {
+  const reloadRecords = () => {
     const data = getTriageRecords({
       namaPasien: searchQuery,
       kategori: selectedKategori,
@@ -35,6 +40,17 @@ export const DataPasienList: React.FC = () => {
       sampaiTanggal: sampaiTanggal || undefined,
     });
     setRecords(data);
+  };
+
+  useEffect(() => {
+    reloadRecords();
+  }, [searchQuery, selectedKategori, dariTanggal, sampaiTanggal]);
+
+  // Listen to global updates
+  useEffect(() => {
+    const handleUpdated = () => reloadRecords();
+    window.addEventListener('triage_record_updated', handleUpdated);
+    return () => window.removeEventListener('triage_record_updated', handleUpdated);
   }, [searchQuery, selectedKategori, dariTanggal, sampaiTanggal]);
 
   const handleExportExcel = () => {
@@ -72,7 +88,7 @@ export const DataPasienList: React.FC = () => {
             Data Pasien & Riwayat Triase
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Daftar korban dan hasil klasifikasi triase lapangan PSC 119
+            Daftar korban dan hasil klasifikasi triase lapangan tim siaga Mas Gono
           </p>
         </div>
 
@@ -202,6 +218,10 @@ export const DataPasienList: React.FC = () => {
               minute: '2-digit',
             });
 
+            const isKlinisComplete = rec.gcs?.total !== undefined || rec.skorNyeri !== undefined;
+            const isTransculturalComplete = !!rec.transcultural;
+            const isLengkap = isKlinisComplete && isTransculturalComplete;
+
             return (
               <div
                 key={rec.id}
@@ -217,6 +237,15 @@ export const DataPasienList: React.FC = () => {
                     <span className="text-xs text-slate-400 flex items-center gap-1">
                       <Clock className="w-3 h-3" /> {formattedDate}
                     </span>
+                    {isLengkap ? (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
+                        ✓ Data Lengkap
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
+                        ⚠️ Belum Lengkap
+                      </span>
+                    )}
                   </div>
 
                   <div>
@@ -249,10 +278,26 @@ export const DataPasienList: React.FC = () => {
                 </div>
 
                 {/* Right CTA buttons */}
-                <div className="flex items-center gap-2 self-end sm:self-center">
+                <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setSelectedRecordForModal(rec);
+                      setIsModalOpen(true);
+                    }}
+                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm ${
+                      isLengkap
+                        ? 'text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200'
+                        : 'text-white bg-amber-600 hover:bg-amber-700 active:scale-95 shadow-amber-600/20'
+                    }`}
+                    title={isLengkap ? 'Edit Data Klinis & Budaya' : 'Lengkapi Data Klinis & Budaya'}
+                  >
+                    <HeartPulse className="w-3.5 h-3.5" />
+                    <span>{isLengkap ? 'Edit Data' : 'Lengkapi Data'}</span>
+                  </button>
                   <a
                     href={`/triage/hasil/${rec.id}`}
-                    className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
+                    className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
                   >
                     <FileText className="w-3.5 h-3.5" /> Detail Triase
                   </a>
@@ -280,6 +325,19 @@ export const DataPasienList: React.FC = () => {
           })}
         </div>
       )}
+
+      {/* Modal Lengkapi Data Klinis & Transcultural */}
+      <LengkapiDataModal
+        isOpen={isModalOpen}
+        record={selectedRecordForModal}
+        onClose={() => {
+          setIsModalOpen(false);
+          setSelectedRecordForModal(null);
+        }}
+        onSuccess={(updated) => {
+          setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
+        }}
+      />
     </div>
   );
 };

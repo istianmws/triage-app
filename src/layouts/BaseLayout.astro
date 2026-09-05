@@ -7,8 +7,8 @@ interface Props {
 }
 
 const {
-  title = 'TC-START Prehospital — Triage PSC 119',
-  description = 'Sistem Triase Lapangan Prehospital Cepat dengan Pendekatan Transcultural Nursing untuk Petugas PSC 119 & Paramedis.',
+  title = 'TC-START Prehospital — Mas Gono',
+  description = 'Sistem Triase Lapangan Prehospital Cepat dengan Pendekatan Transcultural Nursing bersama Mas Gono (Emergency & Disaster Educator).',
 } = Astro.props;
 
 const pathname = Astro.url.pathname;
@@ -31,16 +31,16 @@ const pathname = Astro.url.pathname;
       rel="stylesheet"
     />
 
-    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <link rel="apple-touch-icon" href="/icon.svg" />
+    <link rel="icon" type="image/jpeg" href="/mas-gono.jpg" />
+    <link rel="apple-touch-icon" href="/mas-gono.jpg" />
     <link rel="manifest" href="/manifest.webmanifest" />
 
     <!-- Mobile Standalone App Capabilities -->
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
-    <meta name="apple-mobile-web-app-title" content="TC-START" />
-    <meta name="application-name" content="TC-START" />
+    <meta name="apple-mobile-web-app-title" content="TC-START Mas Gono" />
+    <meta name="application-name" content="TC-START Mas Gono" />
 
     <title>{title}</title>
   </head>
@@ -50,19 +50,21 @@ const pathname = Astro.url.pathname;
       <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
         <!-- Logo & Branding -->
         <a href="/" class="flex items-center gap-3 group">
-          <div class="w-10 h-10 rounded-2xl bg-gradient-to-tr from-red-600 to-rose-500 text-white flex items-center justify-center font-black text-lg tracking-tight shadow-md shadow-red-500/25 group-hover:scale-105 transition">
-            119
-          </div>
+          <img
+            src="/mas-gono.jpg"
+            alt="Logo Mas Gono"
+            class="w-11 h-11 rounded-2xl object-cover ring-2 ring-red-500/30 shadow-md group-hover:scale-105 transition shrink-0"
+          />
           <div>
             <div class="flex items-center gap-1.5">
               <span class="text-base font-extrabold text-slate-900 tracking-tight leading-none group-hover:text-red-600 transition">
                 TC-START
               </span>
-              <span class="px-1.5 py-0.2 text-[10px] font-black uppercase rounded bg-red-100 text-red-700 tracking-wider">
-                PSC 119
+              <span class="px-1.5 py-0.5 text-[10px] font-black uppercase rounded bg-red-100 text-red-700 tracking-wider">
+                Mas Gono
               </span>
             </div>
-            <span class="text-[11px] font-medium text-slate-500 block">Prehospital Triage System</span>
+            <span class="text-[11px] font-semibold text-slate-500 block">Emergency & Disaster Educator</span>
           </div>
         </a>
 
@@ -128,9 +130,10 @@ const pathname = Astro.url.pathname;
           >
             + Triage Pasien
           </a>
-          <div class="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200">
+          <div class="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-slate-100 text-slate-800 text-xs font-bold border border-slate-200">
+            <img src="/mas-gono.jpg" alt="Avatar Mas Gono" class="w-5 h-5 rounded-full object-cover ring-1 ring-slate-300" />
             <span class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
-            <span>PSC Siaga</span>
+            <span class="hidden sm:inline">Siaga Bencana</span>
           </div>
         </div>
       </div>
@@ -144,14 +147,15 @@ const pathname = Astro.url.pathname;
     <!-- Footer (Desktop) -->
     <footer class="no-print mt-auto border-t border-slate-200/80 bg-white py-6 hidden sm:block">
       <div class="max-w-6xl mx-auto px-4 sm:px-6 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs text-slate-500">
-        <div class="flex items-center gap-2">
+        <div class="flex items-center gap-2.5">
+          <img src="/mas-gono.jpg" alt="Mas Gono" class="w-6 h-6 rounded-full object-cover ring-1 ring-slate-200" />
           <strong class="text-slate-800 font-black">TC-START Prehospital</strong>
-          <span>&bull; Layanan Darurat Medis & Triase Cepat Lapangan PSC 119</span>
+          <span>&bull; Mas Gono: Emergency & Disaster Educator &bull; Siap &bull; Tanggap &bull; Selamat</span>
         </div>
         <div class="flex items-center gap-4">
           <a href="/tentang" class="hover:text-red-600">Pedoman Algoritma</a>
           <a href="/pengaturan" class="hover:text-red-600">Pengaturan</a>
-          <span class="font-mono text-slate-400">v0.2 MVP</span>
+          <span class="font-mono text-slate-400">v0.3 Mas Gono</span>
         </div>
       </div>
     </footer>

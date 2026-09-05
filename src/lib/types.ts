@@ -31,6 +31,7 @@ export interface TriageAlgorithmInput {
   rrKategori?: '<=30' | '>30';
   nadiRadialTeraba?: boolean;
   crt?: CrtValue;
+  skorNyeri?: number; // 0-10 (TC-START Sub-step 3A)
   statusMentalAvpu?: AvpuValue;
 }
 
@@ -72,7 +73,7 @@ export interface TriageRecord {
   skorNyeri?: number;
 
   // Bagian D: Asesmen Transcultural
-  transcultural: TransculturalAssessment;
+  transcultural?: TransculturalAssessment;
 
   // Bagian E: Hasil & Rujukan
   hasilKategori: KategoriTriage;
@@ -81,6 +82,7 @@ export interface TriageRecord {
   tujuanRujukan: string;
 
   createdAt: string;
+  updatedAt?: string;
 }
 
 export interface TriageFilterOptions {

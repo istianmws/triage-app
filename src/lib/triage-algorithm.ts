@@ -110,18 +110,32 @@ export function hitungTriage(input: TriageAlgorithmInput): TriageResult {
   const perfusiAdekuat = nadiTeraba && crtNormal;
 
   if (!perfusiAdekuat) {
-    const alasan = !nadiTeraba ? 'Nadi radial tidak teraba' : 'Capillary Refill Time (CRT) > 2 detik (perfusi buruk)';
+    const alasan = !nadiTeraba ? 'Nadi tidak adekuat (> 100 x/menit atau < 60 x/menit)' : 'Capillary Refill Time (CRT) > 2 detik (perfusi buruk)';
     return {
       kategori: 'merah',
       prioritas: 1,
       label: TRIAGE_METADATA.merah.label,
-      penjelasan: `Gangguan sirkulasi/perfusi jaringan: ${alasan}.`,
+      penjelasan: `Gangguan perfusi/sirkulasi tidak adekuat: ${alasan}.`,
       kriteriaKunci: TRIAGE_METADATA.merah.kriteriaKunci,
       rekomendasiTindakan: TRIAGE_METADATA.merah.rekomendasiTindakan,
     };
   }
 
-  // STEP 4 — STATUS MENTAL (AVPU)
+  // STEP 3A — RESPON NYERI (SKALA NYERI NUMERIK 0–10)
+  // Nilai nyeri sesuai cara pasien mengekspresikan (verbal / nonverbal)
+  // Skala 9–10 -> MERAH (Immediate, Prioritas 1)
+  if (input.skorNyeri !== undefined && input.skorNyeri >= 9) {
+    return {
+      kategori: 'merah',
+      prioritas: 1,
+      label: TRIAGE_METADATA.merah.label,
+      penjelasan: `Respon nyeri sangat hebat / ekstrem (Skala Nyeri ${input.skorNyeri}/10, Skala 9–10) mengindikasikan trauma kritis atau ancaman syok tersembunyi.`,
+      kriteriaKunci: TRIAGE_METADATA.merah.kriteriaKunci,
+      rekomendasiTindakan: TRIAGE_METADATA.merah.rekomendasiTindakan,
+    };
+  }
+
+  // STEP 4 — STATUS MENTAL (GCS / AVPU)
   const statusAvpu = input.statusMentalAvpu || 'A';
   if (statusAvpu === 'P' || statusAvpu === 'U') {
     return {
@@ -134,12 +148,12 @@ export function hitungTriage(input: TriageAlgorithmInput): TriageResult {
     };
   }
 
-  // Jika sadar (A atau V) dan parameter sebelumnya aman
+  // Jika sadar (A atau V), perfusi adekuat, dan nyeri toleran (skala 1-8 / 0-8)
   return {
     kategori: 'kuning',
     prioritas: 2,
     label: TRIAGE_METADATA.kuning.label,
-    penjelasan: 'Pasien tidak mampu berjalan, tetapi pernapasan stabil (RR ≤ 30), perfusi adekuat, dan dapat merespons perintah sederhana.',
+    penjelasan: `Pasien tidak mampu berjalan, pernapasan stabil (RR ≤ 30), perfusi adekuat, respon nyeri terkontrol${input.skorNyeri !== undefined ? ` (skala ${input.skorNyeri})` : ''}, dan mampu ikuti perintah sederhana (A/V).`,
     kriteriaKunci: TRIAGE_METADATA.kuning.kriteriaKunci,
     rekomendasiTindakan: TRIAGE_METADATA.kuning.rekomendasiTindakan,
   };

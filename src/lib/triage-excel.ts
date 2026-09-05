@@ -20,7 +20,7 @@ export function exportTriageToExcel(records: TriageRecord[], customFilename?: st
       'Lokasi Kejadian': rec.lokasiKejadian,
       'Waktu Kejadian': new Date(rec.waktuKejadian).toLocaleString('id-ID'),
       'Sesi Waktu': rec.waktuKategori ? rec.waktuKategori.toUpperCase() : '-',
-      'Nama Petugas PSC 119': rec.namaPetugas,
+      'Nama Responder / Petugas': rec.namaPetugas,
 
       // Hasil Triase
       'Kategori Triase': meta.label,
@@ -94,7 +94,7 @@ export function exportTriageToExcel(records: TriageRecord[], customFilename?: st
 
   // Create workbook
   const workbook = XLSX.utils.book_new();
-  XLSX.utils.book_append_sheet(workbook, worksheet, 'Data Rekam Triase PSC 119');
+  XLSX.utils.book_append_sheet(workbook, worksheet, 'Rekam Triase TC-START');
 
   // File name
   const now = new Date();

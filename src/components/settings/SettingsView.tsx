@@ -66,32 +66,32 @@ export const SettingsView: React.FC = () => {
           Pengaturan Aplikasi
         </h1>
         <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-          Kelola profil petugas default, unit PSC 119, dan pencadangan data
+          Kelola profil responder default, unit siaga bencana Mas Gono, dan pencadangan data
         </p>
       </div>
 
       <form onSubmit={handleSave} className="bg-white rounded-3xl border border-slate-200/90 p-6 sm:p-8 shadow-sm space-y-6">
         <h2 className="text-base sm:text-lg font-bold text-slate-900 border-b border-slate-100 pb-3">
-          Profil Petugas & Layanan Prehospital
+          Profil Responder & Layanan Prehospital
         </h2>
 
         {savedSuccess && (
           <div className="p-4 bg-emerald-100 text-emerald-900 border border-emerald-300 rounded-2xl flex items-center gap-2 text-xs sm:text-sm font-bold animate-fadeIn">
             <CheckCircle2 className="w-5 h-5 text-emerald-700 flex-shrink-0" />
-            Pengaturan berhasil disimpan! Nama petugas akan otomatis terisi saat input triase berikutnya.
+            Pengaturan berhasil disimpan! Profil responder akan otomatis terisi saat input triase berikutnya.
           </div>
         )}
 
         <div className="space-y-4">
           <div>
             <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-              Nama Petugas Lapangan Default
+              Nama Responder / Petugas Default
             </label>
             <input
               type="text"
               value={officerName}
               onChange={(e) => setOfficerName(e.target.value)}
-              placeholder="Contoh: Ahmad S., Ners - PSC 119"
+              placeholder="Contoh: Mas Gono - Emergency Responder"
               className="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none"
             />
             <p className="text-xs text-slate-400 mt-1">
@@ -101,13 +101,13 @@ export const SettingsView: React.FC = () => {
 
           <div>
             <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-              Nama Unit PSC 119 / Tim Siaga
+              Nama Unit Siaga Bencana / Posko Mas Gono
             </label>
             <input
               type="text"
               value={unitName}
               onChange={(e) => setUnitName(e.target.value)}
-              placeholder="Contoh: PSC 119 Garda Waluyo Kota Magelang"
+              placeholder="Contoh: Mas Gono Emergency Responder"
               className="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none"
             />
           </div>

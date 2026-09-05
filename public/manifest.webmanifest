@@ -1,7 +1,7 @@
 {
-  "name": "TC-START Prehospital — Triage PSC 119",
+  "name": "TC-START Prehospital — Mas Gono",
   "short_name": "TC-START",
-  "description": "Sistem Triase Lapangan Prehospital Cepat dengan Pendekatan Transcultural Nursing untuk Petugas PSC 119.",
+  "description": "Sistem Triase Lapangan Prehospital Cepat dengan Pendekatan Transcultural Nursing bersama Mas Gono (Emergency & Disaster Educator).",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#F8FAFC",
@@ -9,15 +9,10 @@
   "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "/icon.svg",
-      "sizes": "192x192 512x512",
-      "type": "image/svg+xml",
+      "src": "/mas-gono.jpg",
+      "sizes": "512x512",
+      "type": "image/jpeg",
       "purpose": "any maskable"
-    },
-    {
-      "src": "/favicon.svg",
-      "sizes": "any",
-      "type": "image/svg+xml"
     }
   ]
 }

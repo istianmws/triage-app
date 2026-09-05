@@ -89,3 +89,31 @@ test('8. Pasien RR <= 30, perfusi adekuat, AVPU A (Alert/mampu ikuti perintah) -
   assert.equal(res.kategori, 'kuning');
   assert.equal(res.prioritas, 2);
 });
+
+test('9. TC-START Sub-step 3A: Respon Nyeri Skala 9-10 -> MERAH (Prioritas 1)', () => {
+  const res = hitungTriage({
+    dapatBerjalan: false,
+    bernapas: true,
+    frekuensiPernafasan: 20,
+    nadiRadialTeraba: true,
+    crt: '<=2s',
+    skorNyeri: 10,
+    statusMentalAvpu: 'A',
+  });
+  assert.equal(res.kategori, 'merah');
+  assert.equal(res.prioritas, 1);
+});
+
+test('10. TC-START Sub-step 3A: Respon Nyeri Skala 1-8 dengan AVPU A -> KUNING (Prioritas 2)', () => {
+  const res = hitungTriage({
+    dapatBerjalan: false,
+    bernapas: true,
+    frekuensiPernafasan: 20,
+    nadiRadialTeraba: true,
+    crt: '<=2s',
+    skorNyeri: 5,
+    statusMentalAvpu: 'A',
+  });
+  assert.equal(res.kategori, 'kuning');
+  assert.equal(res.prioritas, 2);
+});

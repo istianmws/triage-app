@@ -3,52 +3,70 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 import { TRIAGE_METADATA } from '../lib/triage-algorithm';
 ---
 
-<BaseLayout title="TC-START Prehospital — Triage PSC 119">
+<BaseLayout title="TC-START Prehospital — Mas Gono">
   <div class="space-y-8 pb-12">
     <!-- Hero Banner Card -->
     <div class="relative overflow-hidden rounded-3xl bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 text-white p-6 sm:p-10 shadow-2xl border border-slate-700">
       <!-- Glow ambient background -->
       <div class="absolute -right-10 -bottom-10 w-72 h-72 bg-red-600/20 rounded-full blur-3xl pointer-events-none"></div>
-      <div class="absolute -left-10 top-0 w-60 h-60 bg-amber-500/10 rounded-full blur-3xl pointer-events-none"></div>
+      <div class="absolute -left-10 top-0 w-60 h-60 bg-amber-500/15 rounded-full blur-3xl pointer-events-none"></div>
 
-      <div class="relative z-10 max-w-2xl space-y-4">
-        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-500/20 border border-red-400/30 text-red-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
-          <span class="w-2 h-2 rounded-full bg-red-400 animate-ping"></span>
-          Layanan Darurat Prehospital PSC 119
+      <div class="relative z-10 flex flex-col md:flex-row items-center justify-between gap-8">
+        <div class="max-w-2xl space-y-4 text-center md:text-left">
+          <div class="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-amber-500/20 border border-amber-400/40 text-amber-300 text-xs font-bold uppercase tracking-wider backdrop-blur-md">
+            <span class="w-2 h-2 rounded-full bg-amber-400 animate-ping"></span>
+            Mas Gono • Emergency & Disaster Educator
+          </div>
+
+          <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight text-white">
+            Triase Cepat Lapangan <br class="hidden sm:inline" />
+            <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-amber-300 to-yellow-400">
+              TC-START Prehospital
+            </span>
+          </h1>
+
+          <p class="text-sm sm:text-base text-slate-300 leading-relaxed font-medium">
+            Sistem triase lapangan terpadu bersama <strong>Mas Gono</strong> berdasar metode <strong>START (Simple Triage And Rapid Treatment)</strong> yang diperkaya dengan <strong>Transcultural Nursing Approach</strong>: <em>Siap • Tanggap • Selamat</em> untuk keselamatan korban bencana & gawat darurat.
+          </p>
+
+          <!-- CTA Buttons -->
+          <div class="pt-2 flex flex-wrap items-center justify-center md:justify-start gap-3">
+            <a
+              href="/triage/input"
+              class="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-black text-sm sm:text-base text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 shadow-xl shadow-red-600/30 transition active:scale-95"
+            >
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
+              </svg>
+              Mulai Triase Pasien
+            </a>
+
+            <a
+              href="/data-pasien"
+              class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm text-slate-200 bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur-md transition active:scale-95"
+            >
+              <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+              </svg>
+              Data & Riwayat Pasien
+            </a>
+          </div>
         </div>
 
-        <h1 class="text-3xl sm:text-4xl md:text-5xl font-black tracking-tight leading-tight text-white">
-          Triase Cepat Lapangan <br class="hidden sm:inline" />
-          <span class="text-transparent bg-clip-text bg-gradient-to-r from-red-400 via-rose-300 to-amber-300">
-            TC-START Prehospital
-          </span>
-        </h1>
-
-        <p class="text-sm sm:text-base text-slate-300 leading-relaxed font-medium">
-          Aplikasi triase lapangan terpadu berdasar metode <strong>START (Simple Triage And Rapid Treatment)</strong> yang diperkaya dengan <strong>Transcultural Nursing Approach</strong> untuk kecepatan klasifikasi & keselamatan korban bencana / gawat darurat.
-        </p>
-
-        <!-- CTA Buttons -->
-        <div class="pt-4 flex flex-wrap items-center gap-3">
-          <a
-            href="/triage/input"
-            class="inline-flex items-center gap-2 px-7 py-3.5 rounded-2xl font-black text-sm sm:text-base text-white bg-gradient-to-r from-red-600 to-rose-600 hover:from-red-500 hover:to-rose-500 shadow-xl shadow-red-600/30 transition active:scale-95"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M12 4v16m8-8H4" />
-            </svg>
-            Mulai Triase Pasien
-          </a>
-
-          <a
-            href="/data-pasien"
-            class="inline-flex items-center gap-2 px-6 py-3.5 rounded-2xl font-bold text-sm text-slate-200 bg-white/10 hover:bg-white/20 border border-white/15 backdrop-blur-md transition active:scale-95"
-          >
-            <svg class="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
-            </svg>
-            Data & Riwayat Pasien
-          </a>
+        <!-- Mas Gono Hero Avatar Showcase -->
+        <div class="flex-shrink-0 flex flex-col items-center">
+          <div class="relative group">
+            <div class="absolute -inset-1 rounded-full bg-gradient-to-r from-amber-500 via-red-500 to-yellow-500 opacity-75 blur-md group-hover:opacity-100 transition duration-500"></div>
+            <img
+              src="/mas-gono.jpg"
+              alt="Mas Gono - Emergency & Disaster Educator"
+              class="relative w-40 h-40 sm:w-48 sm:h-48 rounded-full object-cover border-4 border-amber-400 shadow-2xl"
+            />
+          </div>
+          <div class="mt-3 text-center">
+            <div class="text-xs font-black text-amber-300 tracking-wider uppercase">Siap • Tanggap • Selamat</div>
+            <div class="text-[11px] text-slate-400">Edukasi • Kesiapsiagaan • Mitigasi</div>
+          </div>
         </div>
       </div>
     </div>
@@ -160,7 +178,7 @@ import { TRIAGE_METADATA } from '../lib/triage-algorithm';
             Transcultural Nursing Approach
           </h2>
           <p class="text-xs sm:text-sm text-slate-500">
-            4 Pilar Komunikasi Terapeutik & Sensitivitas Budaya pada Pelayanan Prehospital PSC 119
+            4 Pilar Komunikasi Terapeutik & Sensitivitas Budaya pada Pelayanan Prehospital Mas Gono
           </p>
         </div>
       </div>
@@ -238,7 +256,7 @@ import { TRIAGE_METADATA } from '../lib/triage-algorithm';
             <h3 class="text-base font-black text-slate-900 group-hover:text-red-600 transition">
               Pengaturan Profil
             </h3>
-            <p class="text-xs text-slate-500">Atur nama petugas default, unit PSC 119, dan backup data.</p>
+            <p class="text-xs text-slate-500">Atur nama responder default, unit siaga bencana, dan backup data.</p>
           </div>
           <span class="text-slate-400 group-hover:text-red-600 transition text-lg font-bold">&rarr;</span>
         </div>
@@ -253,7 +271,7 @@ import { TRIAGE_METADATA } from '../lib/triage-algorithm';
             <h3 class="text-base font-black text-slate-900 group-hover:text-red-600 transition">
               Tentang TC-START
             </h3>
-            <p class="text-xs text-slate-500">Penjelasan ilmiah metode triase dan panduan serah terima RS.</p>
+            <p class="text-xs text-slate-500">Profil Mas Gono, metode triase lapangan dan panduan serah terima RS.</p>
           </div>
           <span class="text-slate-400 group-hover:text-red-600 transition text-lg font-bold">&rarr;</span>
         </div>

@@ -3,21 +3,52 @@ import BaseLayout from '../layouts/BaseLayout.astro';
 ---
 
 <BaseLayout
-  title="Tentang Aplikasi TC-START Prehospital"
-  description="Informasi ilmiah mengenai metode START Triage dan pendekatan Transcultural Nursing untuk layanan prehospital PSC 119."
+  title="Tentang Mas Gono & TC-START Prehospital"
+  description="Profil Mas Gono (Emergency & Disaster Educator) dan informasi ilmiah metode START Triage berpendekatan Transcultural Nursing."
 >
   <div class="max-w-4xl mx-auto space-y-8 pb-16">
     <!-- Header -->
     <div class="border-b border-slate-200 pb-5">
-      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold uppercase tracking-wider mb-2">
-        Pedoman Klinis & Standar Operasional
+      <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-amber-50 text-amber-800 border border-amber-200 text-xs font-bold uppercase tracking-wider mb-2">
+        Mas Gono • Emergency & Disaster Educator
       </div>
       <h1 class="text-3xl sm:text-4xl font-black text-slate-900 tracking-tight">
         Tentang TC-START Prehospital
       </h1>
       <p class="text-sm sm:text-base text-slate-600 mt-1">
-        Transcultural Nursing – Simple Triage And Rapid Treatment untuk Layanan Darurat Medis Prehospital PSC 119
+        Transcultural Nursing – Simple Triage And Rapid Treatment bersama Mas Gono: Siap • Tanggap • Selamat
       </p>
+    </div>
+
+    <!-- Mas Gono Profile Card -->
+    <div class="bg-gradient-to-br from-slate-900 via-slate-800 to-red-950 text-white rounded-3xl p-6 sm:p-8 shadow-xl border border-slate-700 flex flex-col sm:flex-row items-center gap-6">
+      <div class="relative flex-shrink-0">
+        <div class="absolute -inset-1 rounded-full bg-gradient-to-r from-amber-400 via-red-500 to-yellow-400 blur opacity-80"></div>
+        <img
+          src="/mas-gono.jpg"
+          alt="Mas Gono - Emergency & Disaster Educator"
+          class="relative w-36 h-36 sm:w-44 sm:h-44 rounded-full object-cover border-4 border-amber-400 shadow-2xl"
+        />
+      </div>
+      <div class="space-y-3 text-center sm:text-left">
+        <div class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-red-600 text-white text-xs font-black uppercase tracking-wider">
+          Emergency Responder
+        </div>
+        <h2 class="text-2xl sm:text-3xl font-black tracking-tight text-white">
+          Mas Gono
+        </h2>
+        <p class="text-amber-300 font-bold text-sm tracking-wide">
+          EMERGENCY & DISASTER EDUCATOR
+        </p>
+        <p class="text-xs sm:text-sm text-slate-300 leading-relaxed max-w-xl">
+          Berdedikasi dalam edukasi kegawatdaruratan, kesiapsiagaan bencana, dan mitigasi risiko prehospital. Mengembangkan aplikasi TC-START untuk mempercepat penanganan triase korban secara taktis, tepat, dan berbudaya luhur.
+        </p>
+        <div class="pt-1 flex flex-wrap items-center justify-center sm:justify-start gap-2 text-xs font-semibold text-slate-300">
+          <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">🚨 Siap</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">⚡ Tanggap</span>
+          <span class="px-2.5 py-1 rounded-lg bg-white/10 border border-white/10">🛡️ Selamat</span>
+        </div>
+      </div>
     </div>
 
     <!-- Section 1: Ringkasan Produk -->
@@ -27,7 +58,7 @@ import BaseLayout from '../layouts/BaseLayout.astro';
         1. Apa itu TC-START?
       </h2>
       <p class="text-sm text-slate-700 leading-relaxed">
-        <strong>TC-START (Transcultural Nursing – START Triage)</strong> adalah sistem triase lapangan berbasis web yang dioptimalkan untuk perangkat mobile (termasuk embed WebView Android pada aplikasi petugas PSC 119) serta komputer desktop di Rumah Sakit Rujukan.
+        <strong>TC-START (Transcultural Nursing – START Triage)</strong> adalah sistem triase lapangan berbasis web yang dioptimalkan untuk perangkat mobile (termasuk tablet paramedis & smartphone responder) serta komputer desktop di Rumah Sakit Rujukan.
       </p>
       <p class="text-sm text-slate-700 leading-relaxed">
         Sistem ini menggabungkan kecepatan algoritma baku <strong>START (Simple Triage And Rapid Treatment)</strong> internasional yang membagi korban ke dalam 4 kategori prioritas warna dengan <strong>Transcultural Nursing</strong> (keperawatan lintas budaya) untuk memastikan komunikasi terapeutik, penghormatan nilai sosial-budaya, privasi gender, dan keterlibatan keluarga dalam kondisi krisis gawat darurat.
@@ -132,18 +163,25 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
     </div>
 
-    <!-- Section 4: Kontak Darurat -->
-    <div class="bg-gradient-to-r from-red-600 to-rose-700 text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-4">
+    <!-- Section 4: Kontak Tim Siaga -->
+    <div class="bg-gradient-to-r from-slate-900 via-red-950 to-slate-900 border border-slate-700 text-white rounded-3xl p-6 sm:p-8 shadow-xl space-y-4">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-        <div>
-          <span class="text-xs uppercase font-bold tracking-widest text-red-200">PUSAT KOMANDO DARURAT</span>
-          <h3 class="text-2xl sm:text-3xl font-black">PSC 119 Layanan Medis Darurat</h3>
-          <p class="text-xs sm:text-sm text-red-100 mt-1">
-            Siaga 24 Jam melayani kegawatdaruratan medis, kecelakaan lalu lintas, dan bencana.
-          </p>
+        <div class="flex items-center gap-4">
+          <img
+            src="/mas-gono.jpg"
+            alt="Mas Gono"
+            class="w-16 h-16 rounded-full border-2 border-amber-400 object-cover flex-shrink-0"
+          />
+          <div>
+            <span class="text-xs uppercase font-bold tracking-widest text-amber-300">TIM SIAGA BENCANA & PREHOSPITAL</span>
+            <h3 class="text-xl sm:text-2xl font-black">Mas Gono Emergency Responder</h3>
+            <p class="text-xs sm:text-sm text-slate-300 mt-0.5">
+              Edukasi, Kesiapsiagaan, & Mitigasi Bencana • Siap • Tanggap • Selamat
+            </p>
+          </div>
         </div>
-        <div class="bg-white text-red-700 px-6 py-3.5 rounded-2xl font-black text-xl text-center shadow-md">
-          📞 119
+        <div class="bg-red-600 hover:bg-red-500 text-white px-6 py-3.5 rounded-2xl font-black text-sm text-center shadow-lg transition">
+          🚨 Siaga Bencana
         </div>
       </div>
     </div>
