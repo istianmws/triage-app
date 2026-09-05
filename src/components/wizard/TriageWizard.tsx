@@ -60,6 +60,7 @@ export const TriageWizard: React.FC = () => {
   const [bahasa, setBahasa] = useState<BahasaPasien>('indonesia');
   const [jenisKelamin, setJenisKelamin] = useState<JenisKelamin>('laki-laki');
   const [keadaanKhusus, setKeadaanKhusus] = useState<KeadaanKhusus>('tidak_ada');
+  const [identitasError, setIdentitasError] = useState('');
 
   // Bagian B State (Algoritma)
   const [dapatBerjalan, setDapatBerjalan] = useState<boolean | null>(null);
@@ -153,9 +154,10 @@ export const TriageWizard: React.FC = () => {
 
   const handleNextFromIdentitas = () => {
     if (!isIdentitasValid) {
-      alert('Mohon lengkapi Nama Pasien dan Lokasi Kejadian terlebih dahulu.');
+      setIdentitasError('Mohon lengkapi Nama Pasien dan Lokasi Kejadian terlebih dahulu.');
       return;
     }
+    setIdentitasError('');
     if (namaPetugas) {
       setSavedOfficerName(namaPetugas);
     }
@@ -211,42 +213,46 @@ export const TriageWizard: React.FC = () => {
   };
 
   const stepsList = [
-    { id: 'identitas', label: '1. Data Pasien' },
-    { id: 'algoritma', label: '2. Algoritma TC-START' },
-    { id: 'rujukan', label: '3. Hasil & Rujukan' },
+    { id: 'identitas', label: '1. Data Pasien', shortLabel: '1. Pasien' },
+    { id: 'algoritma', label: '2. Algoritma TC-START', shortLabel: '2. Algoritma' },
+    { id: 'rujukan', label: '3. Hasil & Rujukan', shortLabel: '3. Rujukan' },
   ];
 
   const currentStepIndex = stepsList.findIndex((s) => s.id === currentStep);
 
   return (
-    <div className="w-full max-w-3xl mx-auto pb-16">
-      {/* Top Header Card */}
-      <div className="bg-gradient-to-r from-red-700 via-rose-700 to-red-800 text-white rounded-3xl p-6 sm:p-8 shadow-xl shadow-red-700/15 mb-6 relative overflow-hidden">
-        <div className="absolute -right-6 -bottom-6 w-36 h-36 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 relative z-10">
-          <div className="flex items-center gap-3.5">
+    <div className="w-full max-w-3xl mx-auto pb-10 sm:pb-16">
+      {/* Top Header Card - Ultra-compact on mobile */}
+      <div className="bg-gradient-to-r from-red-700 via-rose-700 to-red-800 text-white rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg shadow-red-700/15 mb-3 sm:mb-6 relative overflow-hidden">
+        <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
+        
+        <div className="flex items-center justify-between gap-2.5 relative z-10">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <img
               src="/mas-gono.jpg"
               alt="Mas Gono"
-              className="w-14 h-14 rounded-full border-2 border-amber-300 object-cover shadow-md flex-shrink-0"
+              className="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-2 border-amber-300 object-cover shadow-sm flex-shrink-0"
             />
-            <div>
-              <div className="inline-flex items-center gap-1.5 px-3 py-0.5 rounded-full bg-white/20 text-amber-200 text-xs font-bold uppercase tracking-wider backdrop-blur-md mb-1">
-                <Activity className="w-3.5 h-3.5" /> Mas Gono Prehospital
+            <div className="min-w-0">
+              <div className="flex items-center gap-1.5">
+                <h1 className="text-sm sm:text-xl font-black tracking-tight leading-tight">TC-START</h1>
+                <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-amber-200 text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
+                  Mas Gono
+                </span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-extrabold tracking-tight">TC-START</h1>
-              <p className="text-xs text-red-100 font-medium">Siap • Tanggap • Selamat</p>
+              <p className="text-[10px] sm:text-xs text-red-100 font-medium truncate">Siap • Tanggap • Selamat</p>
             </div>
           </div>
-          <div className="text-left sm:text-right bg-white/15 backdrop-blur-md px-4 py-2.5 rounded-2xl border border-white/20">
-            <span className="text-[11px] uppercase font-bold text-red-200 block">Nomor Pasien</span>
-            <span className="font-mono text-sm font-black text-white">{generateNoKasus(0)}</span>
+
+          <div className="text-right flex-shrink-0 bg-white/15 backdrop-blur-md px-2 py-1 sm:px-3 sm:py-1.5 rounded-xl border border-white/20">
+            <span className="text-[8px] sm:text-[9px] uppercase font-bold text-red-200 block leading-none">No. Kasus</span>
+            <span className="font-mono text-[11px] sm:text-xs font-black text-white">{generateNoKasus(0)}</span>
           </div>
         </div>
 
-        {/* Step Progress Bar */}
-        <div className="mt-6 pt-4 border-t border-white/20">
-          <div className="flex items-center justify-between gap-1 sm:gap-2 mb-2 overflow-x-auto pb-1 text-xs font-semibold">
+        {/* Step Progress Bar - 3 Columns Grid (Never cut off or overflow on mobile) */}
+        <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-white/20">
+          <div className="grid grid-cols-3 gap-1 sm:gap-2 mb-1.5 text-xs font-semibold">
             {stepsList.map((step, idx) => (
               <button
                 key={step.id}
@@ -256,18 +262,19 @@ export const TriageWizard: React.FC = () => {
                     setCurrentStep(step.id as any);
                   }
                 }}
-                className={`px-2.5 py-1 rounded-lg transition whitespace-nowrap ${currentStep === step.id
-                  ? 'bg-white text-red-700 font-extrabold shadow-sm'
+                className={`w-full py-1 sm:py-1.5 px-0.5 sm:px-2 rounded-lg transition text-center truncate ${currentStep === step.id
+                  ? 'bg-white text-red-700 font-black shadow-sm'
                   : idx < currentStepIndex
                     ? 'text-white/90 hover:bg-white/10'
                     : 'text-white/40'
                   }`}
               >
-                {step.label}
+                <span className="sm:hidden text-[10.5px] font-bold">{step.shortLabel}</span>
+                <span className="hidden sm:inline">{step.label}</span>
               </button>
             ))}
           </div>
-          <div className="w-full bg-white/20 h-2 rounded-full overflow-hidden">
+          <div className="w-full bg-white/20 h-1 sm:h-1.5 rounded-full overflow-hidden">
             <div
               className="bg-white h-full transition-all duration-300 rounded-full shadow-sm"
               style={{ width: `${((currentStepIndex + 1) / stepsList.length) * 100}%` }}
@@ -277,22 +284,20 @@ export const TriageWizard: React.FC = () => {
       </div>
 
       {/* Main Wizard Form Card */}
-      <div className="bg-white rounded-3xl border border-slate-200/80 shadow-lg p-6 sm:p-8">
+      <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-md sm:shadow-lg p-3.5 sm:p-8">
         {/* ============================================================ */}
         {/* STEP A: IDENTITAS & KONTEKS */}
         {/* ============================================================ */}
         {currentStep === 'identitas' && (
-          <div className="space-y-6 animate-fadeIn">
-            <div className="border-b border-slate-100 pb-4">
-              <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <User className="w-5 h-5 text-red-600" /> Identitas Pasien
+          <div className="space-y-4 sm:space-y-6 animate-fadeIn">
+            <div className="border-b border-slate-100 pb-2.5 sm:pb-4 flex items-center justify-between">
+              <h2 className="text-base sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                <User className="w-4 h-4 sm:w-5 sm:h-5 text-red-600" /> Identitas Pasien
               </h2>
-              {/* <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Lengkapi identitas pasien dan kondisi awal sebelum memulai alur algoritma triage.
-              </p> */}
+              <span className="text-[11px] font-bold text-slate-400 sm:hidden">Langkah 1/3</span>
             </div>
 
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
               {/* Nama Pasien */}
               <div className="sm:col-span-2">
                 <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
@@ -303,8 +308,11 @@ export const TriageWizard: React.FC = () => {
                   required
                   placeholder="Contoh: Ny. Siti Aminah (atau Mr. X jika tanpa identitas)"
                   value={namaPasien}
-                  onChange={(e) => setNamaPasien(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none"
+                  onChange={(e) => {
+                    setNamaPasien(e.target.value);
+                    if (identitasError) setIdentitasError('');
+                  }}
+                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
                 />
               </div>
 
@@ -319,7 +327,7 @@ export const TriageWizard: React.FC = () => {
                   placeholder="Contoh: Mas Gono - Emergency Responder"
                   value={namaPetugas}
                   onChange={(e) => setNamaPetugas(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none"
+                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
                 />
               </div>
 
@@ -334,10 +342,13 @@ export const TriageWizard: React.FC = () => {
                     required
                     placeholder="Contoh: Jl. Pemuda No. 12, Magelang"
                     value={lokasiKejadian}
-                    onChange={(e) => setLokasiKejadian(e.target.value)}
-                    className="w-full px-4 py-3 pl-10 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none"
+                    onChange={(e) => {
+                      setLokasiKejadian(e.target.value);
+                      if (identitasError) setIdentitasError('');
+                    }}
+                    className="w-full px-3.5 py-2.5 pl-9 sm:px-4 sm:py-3 sm:pl-10 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
                   />
-                  <MapPin className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
+                  <MapPin className="w-4 h-4 text-slate-400 absolute left-3 top-3 sm:left-3.5 sm:top-3.5" />
                 </div>
               </div>
 
@@ -351,7 +362,7 @@ export const TriageWizard: React.FC = () => {
                   required
                   value={waktuKejadian}
                   onChange={(e) => handleWaktuChange(e.target.value)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none"
+                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
                 />
               </div>
 
@@ -363,7 +374,7 @@ export const TriageWizard: React.FC = () => {
                 <select
                   value={waktuKategori}
                   onChange={(e) => setWaktuKategori(e.target.value as KategoriWaktu)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none bg-white capitalize"
+                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none bg-white capitalize"
                 >
                   <option value="pagi">Pagi (05:00 - 11:00)</option>
                   <option value="siang">Siang (11:00 - 15:00)</option>
@@ -380,7 +391,7 @@ export const TriageWizard: React.FC = () => {
                 <select
                   value={bahasa}
                   onChange={(e) => setBahasa(e.target.value as BahasaPasien)}
-                  className="w-full px-4 py-3 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none bg-white capitalize"
+                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none bg-white capitalize"
                 >
                   <option value="indonesia">Bahasa Indonesia</option>
                   <option value="jawa">Bahasa Jawa</option>
@@ -400,7 +411,7 @@ export const TriageWizard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setJenisKelamin('laki-laki')}
-                    className={`py-3 px-4 rounded-2xl border text-sm font-bold transition flex items-center justify-center gap-2 ${jenisKelamin === 'laki-laki'
+                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${jenisKelamin === 'laki-laki'
                       ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                       }`}
@@ -410,7 +421,7 @@ export const TriageWizard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setJenisKelamin('perempuan')}
-                    className={`py-3 px-4 rounded-2xl border text-sm font-bold transition flex items-center justify-center gap-2 ${jenisKelamin === 'perempuan'
+                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${jenisKelamin === 'perempuan'
                       ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                       }`}
@@ -429,7 +440,7 @@ export const TriageWizard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setKeadaanKhusus('tidak_ada')}
-                    className={`py-3 px-4 rounded-2xl border text-sm font-bold transition ${keadaanKhusus === 'tidak_ada'
+                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition ${keadaanKhusus === 'tidak_ada'
                       ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                       }`}
@@ -439,25 +450,33 @@ export const TriageWizard: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => setKeadaanKhusus('difabel')}
-                    className={`py-3 px-4 rounded-2xl border text-sm font-bold transition ${keadaanKhusus === 'difabel'
+                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition ${keadaanKhusus === 'difabel'
                       ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
                       : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                       }`}
                   >
-                    Difabel / Kebutuhan Khusus
+                    Difabel / Khusus
                   </button>
                 </div>
               </div>
             </div>
 
-            {/* CTA Continue */}
-            <div className="pt-6 border-t border-slate-100 flex justify-end">
+            {/* Error Message */}
+            {identitasError && (
+              <div className="p-3 sm:p-4 bg-red-50 border border-red-200 rounded-xl sm:rounded-2xl flex items-center gap-2 text-xs sm:text-sm text-red-700 font-bold animate-shake">
+                <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
+                {identitasError}
+              </div>
+            )}
+
+            {/* Next Action Button */}
+            <div className="pt-2 sm:pt-4 border-t border-slate-100 flex justify-end">
               <button
                 type="button"
                 onClick={handleNextFromIdentitas}
-                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-3.5 rounded-2xl font-extrabold text-white bg-red-600 hover:bg-red-700 active:scale-95 shadow-lg shadow-red-500/25 transition text-base"
+                className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:px-8 sm:py-3.5 rounded-xl sm:rounded-2xl font-black text-white bg-red-600 hover:bg-red-700 active:scale-95 shadow-lg shadow-red-500/25 transition text-sm sm:text-base"
               >
-                Mulai Alur Algoritma START <ChevronRight className="w-5 h-5" />
+                Mulai Alur Algoritma START <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
           </div>
@@ -513,25 +532,15 @@ export const TriageWizard: React.FC = () => {
                     onClick={() => {
                       setDapatBerjalan(true);
                     }}
-                    className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between h-40 ${dapatBerjalan === true
+                    className={`p-5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 text-left transition flex items-center justify-between ${dapatBerjalan === true
                       ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-500/10 ring-4 ring-emerald-100'
                       : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
                       }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black">
-                        ✓
-                      </span>
-                      {/* <span className="px-2.5 py-1 rounded-full text-xs font-black uppercase bg-emerald-100 text-emerald-800">
-                        HIJAU / MINOR
-                      </span> */}
-                    </div>
-                    <div>
-                      <h4 className="text-lg font-black text-slate-900">YA, Mampu Berjalan</h4>
-                      {/* <p className="text-xs text-slate-600 mt-0.5">
-                        Pasien berdiri & berjalan mandiri (Prioritas 3 - Hijau).
-                      </p> */}
-                    </div>
+                    <h4 className="text-base sm:text-lg font-black text-slate-900">YA, Mampu Berjalan</h4>
+                    <span className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black flex-shrink-0">
+                      ✓
+                    </span>
                   </button>
 
                   <button
@@ -540,25 +549,15 @@ export const TriageWizard: React.FC = () => {
                       setDapatBerjalan(false);
                       setAlgoSubStep(2);
                     }}
-                    className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between h-40 ${dapatBerjalan === false
+                    className={`p-5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 text-left transition flex items-center justify-between ${dapatBerjalan === false
                       ? 'border-red-500 bg-red-50 shadow-lg shadow-red-500/10 ring-4 ring-red-100'
                       : 'border-slate-200 hover:border-red-300 hover:bg-red-50/50'
                       }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center font-black">
-                        ✗
-                      </span>
-                      {/* <span className="px-2.5 py-1 rounded-full text-xs font-black uppercase bg-red-100 text-red-800">
-                        LANJUT STEP 2
-                      </span> */}
-                    </div>
-                    <div>
-                      <h4 className="text-lg font-black text-slate-900">TIDAK Mampu Berjalan</h4>
-                      {/* <p className="text-xs text-slate-600 mt-0.5">
-                        Pasien terbaring / tidak dapat bangkit. Lanjut cek pernapasan.
-                      </p> */}
-                    </div>
+                    <h4 className="text-base sm:text-lg font-black text-slate-900">TIDAK Mampu Berjalan</h4>
+                    <span className="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center font-black flex-shrink-0">
+                      ✗
+                    </span>
                   </button>
                 </div>
 
@@ -602,13 +601,15 @@ export const TriageWizard: React.FC = () => {
                       setBernapas(true);
                       setBernapasSetelahAirway(null);
                     }}
-                    className={`p-5 rounded-2xl border-2 text-left transition ${bernapas === true
-                      ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100'
+                    className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between ${bernapas === true
+                      ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-sm'
                       : 'border-slate-200 hover:bg-slate-50'
                       }`}
                   >
-                    <span className="text-sm font-black text-slate-900 block">YA, Pasien Bernapas</span>
-                    <span className="text-xs text-slate-500">Hitung laju pernapasan (RR) selama 10 detik.</span>
+                    <span className="text-base font-black text-slate-900 block">YA, Pasien Bernapas</span>
+                    <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-xs flex-shrink-0">
+                      ✓
+                    </span>
                   </button>
 
                   <button
@@ -616,13 +617,15 @@ export const TriageWizard: React.FC = () => {
                     onClick={() => {
                       setBernapas(false);
                     }}
-                    className={`p-5 rounded-2xl border-2 text-left transition ${bernapas === false
-                      ? 'border-red-500 bg-red-50 ring-4 ring-red-100'
+                    className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between ${bernapas === false
+                      ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-sm'
                       : 'border-slate-200 hover:bg-slate-50'
                       }`}
                   >
-                    <span className="text-sm font-black text-slate-900 block">TIDAK Bernapas (Apnea)</span>
-                    <span className="text-xs text-slate-500">Perlu tindakan buka jalan napas (Head tilt-chin lift).</span>
+                    <span className="text-base font-black text-slate-900 block">TIDAK Bernapas (Apnea)</span>
+                    <span className="w-7 h-7 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-black text-xs flex-shrink-0">
+                      ✗
+                    </span>
                   </button>
                 </div>
 
@@ -795,13 +798,12 @@ export const TriageWizard: React.FC = () => {
                             setRrKategori('<=30');
                             setAlgoSubStep(3);
                           }}
-                          className={`py-3 px-4 rounded-xl border text-sm font-bold transition text-left ${rrKategori === '<=30' && frekuensiPernafasan <= 30
+                          className={`py-3 px-4 rounded-xl border text-sm font-bold transition text-center ${rrKategori === '<=30' && frekuensiPernafasan <= 30
                             ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-200'
                             : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                             }`}
                         >
-                          <span className="block">RR ≤ 30x / menit</span>
-                          <span className="text-xs font-normal text-slate-500">Lanjut cek perfusi (Step 3)</span>
+                          <span className="block font-black">RR ≤ 30x / menit</span>
                         </button>
 
                         <button
@@ -810,13 +812,12 @@ export const TriageWizard: React.FC = () => {
                             setFrekuensiPernafasan(36);
                             setRrKategori('>30');
                           }}
-                          className={`py-3 px-4 rounded-xl border text-sm font-bold transition text-left ${rrKategori === '>30' || frekuensiPernafasan > 30
+                          className={`py-3 px-4 rounded-xl border text-sm font-bold transition text-center ${rrKategori === '>30' || frekuensiPernafasan > 30
                             ? 'border-red-500 bg-red-50 text-red-800 ring-2 ring-red-200'
                             : 'border-slate-200 hover:bg-slate-50 text-slate-700'
                             }`}
                         >
-                          <span className="block">RR &gt; 30x / menit (Takipnea)</span>
-                          <span className="text-xs font-normal text-slate-500">Kategori: 🔴 MERAH / IMMEDIATE</span>
+                          <span className="block font-black">RR &gt; 30x / menit (Takipnea)</span>
                         </button>
                       </div>
                     </div>
@@ -900,11 +901,8 @@ export const TriageWizard: React.FC = () => {
                         ADEKUAT ➔ LANJUT 3A
                       </span>
                     </div>
-                    <div className="mt-4">
+                    <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">ADEKUAT</h4>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                        Nadi 60 – 100 x/menit dan CRT ≤ 2 detik
-                      </p>
                     </div>
                   </button>
 
@@ -929,11 +927,8 @@ export const TriageWizard: React.FC = () => {
                         🔴 MERAH / IMMEDIATE
                       </span>
                     </div>
-                    <div className="mt-4">
+                    <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">TIDAK ADEKUAT</h4>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                        Nadi &gt; 100 x/menit atau &lt; 60 x/menit atau CRT &gt; 2 detik
-                      </p>
                     </div>
                   </button>
                 </div>
@@ -1018,11 +1013,8 @@ export const TriageWizard: React.FC = () => {
                         🔴 MERAH / IMMEDIATE
                       </span>
                     </div>
-                    <div className="mt-4">
+                    <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">SKALA 9 – 10</h4>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                        Nyeri Sangat Hebat / Ekstrem (meringis berat, berteriak kesakitan, ancaman syok / cedera kritis).
-                      </p>
                     </div>
                   </button>
 
@@ -1050,11 +1042,8 @@ export const TriageWizard: React.FC = () => {
                         LANJUT STEP 4
                       </span>
                     </div>
-                    <div className="mt-4">
+                    <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">SKALA 1 – 8</h4>
-                      <p className="text-xs sm:text-sm text-slate-600 mt-1">
-                        Bebas Nyeri s/d Nyeri Sedang (pasien tenang atau nyeri masih dapat ditoleransi).
-                      </p>
                     </div>
                   </button>
                 </div>
@@ -1167,9 +1156,6 @@ export const TriageWizard: React.FC = () => {
                           <span className="font-extrabold text-sm text-slate-900">A — Alert (Sadar Penuh)</span>
                           <span className="text-xs px-2 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">KUNING</span>
                         </div>
-                        <span className="text-xs text-slate-500 mt-1 block">
-                          Spontan sadar, orientasi baik, mampu ikuti perintah sederhana.
-                        </span>
                       </button>
 
                       <button
@@ -1185,9 +1171,6 @@ export const TriageWizard: React.FC = () => {
                           <span className="font-extrabold text-sm text-slate-900">V — Verbal (Respons Suara)</span>
                           <span className="text-xs px-2 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">KUNING</span>
                         </div>
-                        <span className="text-xs text-slate-500 mt-1 block">
-                          Merespons panggilan suara / perintah sederhana saat diajak bicara.
-                        </span>
                       </button>
                     </div>
                   </div>
@@ -1211,9 +1194,6 @@ export const TriageWizard: React.FC = () => {
                           <span className="font-extrabold text-sm text-slate-900">P — Pain (Hanya Respons Nyeri)</span>
                           <span className="text-xs px-2 py-0.5 rounded bg-red-200 text-red-900 font-bold">MERAH</span>
                         </div>
-                        <span className="text-xs text-slate-500 mt-1 block">
-                          Tidak ikuti perintah, hanya bereaksi saat rangsang nyeri trapezius/sternal.
-                        </span>
                       </button>
 
                       <button
@@ -1229,9 +1209,6 @@ export const TriageWizard: React.FC = () => {
                           <span className="font-extrabold text-sm text-slate-900">U — Unresponsive (Koma / Tidak Sadar)</span>
                           <span className="text-xs px-2 py-0.5 rounded bg-red-200 text-red-900 font-bold">MERAH</span>
                         </div>
-                        <span className="text-xs text-slate-500 mt-1 block">
-                          Sama sekali tidak merespons suara maupun rangsang nyeri.
-                        </span>
                       </button>
                     </div>
                   </div>
