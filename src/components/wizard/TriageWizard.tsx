@@ -562,20 +562,19 @@ export const TriageWizard: React.FC = () => {
                 </div>
 
                 {dapatBerjalan === true && (
-                  <div className="p-4 rounded-2xl bg-emerald-100 border border-emerald-300 flex items-center justify-between gap-4">
+                  <div className="p-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-4">
                     <div className="flex items-center gap-3">
-                      <CheckCircle2 className="w-6 h-6 text-emerald-700 flex-shrink-0" />
-                      <div className="text-xs sm:text-sm text-emerald-900">
-                        <strong>Hasil Algoritma: HIJAU / MINOR (Prioritas 3).</strong> Pasien dapat langsung
-                        diselesaikan atau lengkapi dokumentasi klinis & rujukan.
+                      <CheckCircle2 className="w-6 h-6 text-slate-700 flex-shrink-0" />
+                      <div className="text-xs sm:text-sm text-slate-800">
+                        Pasien mampu berjalan mandiri. Silakan lanjutkan ke tahap rujukan.
                       </div>
                     </div>
                     <button
                       type="button"
                       onClick={() => setCurrentStep('rujukan')}
-                      className="px-5 py-2.5 rounded-xl font-black text-white bg-emerald-600 hover:bg-emerald-700 shadow-md text-xs sm:text-sm whitespace-nowrap"
+                      className="px-5 py-2.5 rounded-xl font-black text-white bg-slate-900 hover:bg-slate-800 shadow-md text-xs sm:text-sm whitespace-nowrap"
                     >
-                      Lanjut ke Hasil & Rujukan &rarr;
+                      Lanjut ke Rujukan &rarr;
                     </button>
                   </div>
                 )}
@@ -820,23 +819,22 @@ export const TriageWizard: React.FC = () => {
                           <span className="block font-black">RR &gt; 30x / menit (Takipnea)</span>
                         </button>
                       </div>
-                    </div>
 
-                    {frekuensiPernafasan > 30 && (
-                      <div className="p-4 bg-red-100 rounded-xl border border-red-300 text-xs sm:text-sm text-red-900 flex items-center justify-between">
+                      {frekuensiPernafasan > 30 && (
+                      <div className="p-4 bg-slate-100 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between">
                         <span>
-                          <strong>Kesimpulan:</strong> Laju napas &gt; 30x/menit mengindikasikan distres napas berat
-                          (MERAH).
+                          <strong>Catatan Klinis:</strong> Laju napas &gt; 30x/menit (Takipnea).
                         </span>
                         <button
                           type="button"
                           onClick={() => setCurrentStep('rujukan')}
-                          className="px-4 py-2 rounded-xl font-bold bg-red-600 text-white text-xs whitespace-nowrap hover:bg-red-700"
+                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800"
                         >
-                          Lanjut ke Hasil & Rujukan &rarr;
+                          Lanjut ke Rujukan &rarr;
                         </button>
                       </div>
                     )}
+                    </div>
                   </div>
                 )}
 
@@ -889,24 +887,22 @@ export const TriageWizard: React.FC = () => {
                     }}
                     className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
                       nadiRadialTeraba === true && crt === '<=2s'
-                        ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-lg shadow-emerald-500/10'
-                        : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
+                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black">
+                      <span className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-black">
                         ✓
-                      </span>
-                      <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-emerald-100 text-emerald-800">
-                        ADEKUAT ➔ LANJUT 3A
                       </span>
                     </div>
                     <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">ADEKUAT</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Nadi radial teraba & CRT ≤ 2 detik</p>
                     </div>
                   </button>
 
-                  {/* Pilihan 2: Tidak Adekuat -> MERAH */}
+                  {/* Pilihan 2: Tidak Adekuat */}
                   <button
                     type="button"
                     onClick={() => {
@@ -915,20 +911,18 @@ export const TriageWizard: React.FC = () => {
                     }}
                     className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
                       nadiRadialTeraba === false || crt === '>2s'
-                        ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-lg shadow-red-500/10'
-                        : 'border-slate-200 hover:border-red-300 hover:bg-red-50/50'
+                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
+                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
-                      <span className="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center font-black">
+                      <span className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-black">
                         ✗
-                      </span>
-                      <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-red-100 text-red-800">
-                        🔴 MERAH / IMMEDIATE
                       </span>
                     </div>
                     <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">TIDAK ADEKUAT</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Nadi tidak teraba atau CRT &gt; 2 detik</p>
                     </div>
                   </button>
                 </div>
@@ -937,27 +931,27 @@ export const TriageWizard: React.FC = () => {
                 {nadiRadialTeraba !== null && (
                   <div>
                     {nadiRadialTeraba === false || crt === '>2s' ? (
-                      <div className="p-4 bg-red-100 rounded-2xl border border-red-300 text-xs sm:text-sm text-red-900 flex items-center justify-between gap-3">
+                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
                         <span>
-                          <strong>Perfusi TIDAK Adekuat:</strong> Nadi &gt; 100 / &lt; 60 x/m atau CRT &gt; 2 detik (Syok / Hipovolemia) &rarr; 🔴 <strong>MERAH / IMMEDIATE (Prioritas 1)</strong>.
+                          <strong>Perfusi TIDAK Adekuat:</strong> Nadi tidak teraba atau CRT &gt; 2 detik (Syok / Hipovolemia).
                         </span>
                         <button
                           type="button"
                           onClick={() => setCurrentStep('rujukan')}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-red-600 text-white text-xs whitespace-nowrap hover:bg-red-700 active:scale-95 shadow-md"
+                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
                         >
-                          Lanjut ke Hasil & Rujukan &rarr;
+                          Lanjut ke Rujukan &rarr;
                         </button>
                       </div>
                     ) : (
-                      <div className="p-4 bg-emerald-100 rounded-2xl border border-emerald-300 text-xs sm:text-sm text-emerald-900 flex items-center justify-between gap-3">
+                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
                         <span>
-                          <strong>Perfusi Adekuat:</strong> Nadi 60–100 x/m dan CRT ≤ 2 detik. Lanjut ke Sub-step 3A (Respon Nyeri).
+                          <strong>Perfusi Adekuat:</strong> Nadi teraba dan CRT ≤ 2 detik. Lanjut ke Sub-step 3A (Respon Nyeri).
                         </span>
                         <button
                           type="button"
                           onClick={() => setAlgoSubStep('3A')}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-emerald-700 text-white text-xs whitespace-nowrap hover:bg-emerald-800 active:scale-95 shadow-md"
+                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
                         >
                           Lanjut ke Step 3A &rarr;
                         </button>
@@ -994,14 +988,14 @@ export const TriageWizard: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Pilihan 1: Skala 9-10 (MERAH) */}
+                  {/* Pilihan 1: Skala 9-10 */}
                   <button
                     type="button"
                     onClick={() => setSkorNyeri(10)}
                     className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
                       skorNyeri !== null && skorNyeri >= 9
-                        ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-lg shadow-red-500/10'
-                        : 'border-slate-200 hover:border-red-300 hover:bg-red-50/50'
+                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
+                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -1009,16 +1003,14 @@ export const TriageWizard: React.FC = () => {
                         <span>😣</span>
                         <span>😭</span>
                       </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-red-100 text-red-800">
-                        🔴 MERAH / IMMEDIATE
-                      </span>
                     </div>
                     <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">SKALA 9 – 10</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Nyeri berat / ekstrem</p>
                     </div>
                   </button>
 
-                  {/* Pilihan 2: Skala 1-8 (Lanjut ke Step 4) */}
+                  {/* Pilihan 2: Skala 1-8 */}
                   <button
                     type="button"
                     onClick={() => {
@@ -1027,8 +1019,8 @@ export const TriageWizard: React.FC = () => {
                     }}
                     className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
                       skorNyeri !== null && skorNyeri < 9
-                        ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-lg shadow-emerald-500/10'
-                        : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
+                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
                     }`}
                   >
                     <div className="flex items-center justify-between">
@@ -1038,12 +1030,10 @@ export const TriageWizard: React.FC = () => {
                         <span>😐</span>
                         <span>🙁</span>
                       </div>
-                      <span className="px-3 py-1 rounded-full text-xs font-black uppercase bg-emerald-100 text-emerald-800">
-                        LANJUT STEP 4
-                      </span>
                     </div>
                     <div className="mt-3">
                       <h4 className="text-lg font-black text-slate-900">SKALA 1 – 8</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Nyeri ringan hingga sedang</p>
                     </div>
                   </button>
                 </div>
@@ -1064,9 +1054,7 @@ export const TriageWizard: React.FC = () => {
                         onClick={() => setSkorNyeri(num)}
                         className={`py-2 rounded-xl text-xs sm:text-sm font-black transition ${
                           skorNyeri === num
-                            ? num >= 9
-                              ? 'bg-red-600 text-white shadow-md ring-2 ring-red-400'
-                              : 'bg-emerald-600 text-white shadow-md ring-2 ring-emerald-400'
+                            ? 'bg-slate-900 text-white shadow-md ring-2 ring-slate-400'
                             : 'bg-white border border-slate-200 hover:bg-slate-100 text-slate-700'
                         }`}
                       >
@@ -1080,27 +1068,27 @@ export const TriageWizard: React.FC = () => {
                 {skorNyeri !== null && (
                   <div>
                     {skorNyeri >= 9 ? (
-                      <div className="p-4 bg-red-100 rounded-2xl border border-red-300 text-xs sm:text-sm text-red-900 flex items-center justify-between gap-3">
+                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
                         <span>
-                          <strong>Skala 9–10 (Nyeri Ekstrem):</strong> Nyeri sangat berat terindikasi kegawatan &rarr; 🔴 <strong>MERAH / IMMEDIATE (Prioritas 1)</strong>.
+                          <strong>Skala 9–10 (Nyeri Ekstrem):</strong> Respon nyeri sangat berat dilaporkan.
                         </span>
                         <button
                           type="button"
                           onClick={() => setCurrentStep('rujukan')}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-red-600 text-white text-xs whitespace-nowrap hover:bg-red-700 active:scale-95 shadow-md"
+                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
                         >
-                          Lanjut ke Hasil & Rujukan &rarr;
+                          Lanjut ke Rujukan &rarr;
                         </button>
                       </div>
                     ) : (
-                      <div className="p-4 bg-emerald-100 rounded-2xl border border-emerald-300 text-xs sm:text-sm text-emerald-900 flex items-center justify-between gap-3">
+                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
                         <span>
-                          <strong>Skala 1–8 (Terkontrol):</strong> Respon nyeri dapat ditoleransi. Lanjut ke Step 4 (Status Mental).
+                          <strong>Skala 1–8:</strong> Respon nyeri dapat ditoleransi. Lanjut ke Step 4 (Status Mental).
                         </span>
                         <button
                           type="button"
                           onClick={() => setAlgoSubStep(4)}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-emerald-700 text-white text-xs whitespace-nowrap hover:bg-emerald-800 active:scale-95 shadow-md"
+                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
                         >
                           Lanjut ke Step 4 &rarr;
                         </button>
@@ -1137,7 +1125,7 @@ export const TriageWizard: React.FC = () => {
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* YA -> KUNING */}
+                  {/* YA */}
                   <div className="space-y-3">
                     <span className="text-xs font-bold text-slate-500 uppercase">
                       PILIHAN: YA (MAMPU IKUTI PERINTAH)
@@ -1148,13 +1136,12 @@ export const TriageWizard: React.FC = () => {
                         onClick={() => setStatusMentalAvpu('A')}
                         className={`w-full p-4 rounded-2xl border-2 text-left transition ${
                           statusMentalAvpu === 'A'
-                            ? 'border-amber-500 bg-amber-50 ring-4 ring-amber-100'
+                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
                             : 'border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-sm text-slate-900">A — Alert (Sadar Penuh)</span>
-                          <span className="text-xs px-2 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">KUNING</span>
                         </div>
                       </button>
 
@@ -1163,19 +1150,18 @@ export const TriageWizard: React.FC = () => {
                         onClick={() => setStatusMentalAvpu('V')}
                         className={`w-full p-4 rounded-2xl border-2 text-left transition ${
                           statusMentalAvpu === 'V'
-                            ? 'border-amber-500 bg-amber-50 ring-4 ring-amber-100'
+                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
                             : 'border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-sm text-slate-900">V — Verbal (Respons Suara)</span>
-                          <span className="text-xs px-2 py-0.5 rounded bg-amber-200 text-amber-900 font-bold">KUNING</span>
                         </div>
                       </button>
                     </div>
                   </div>
 
-                  {/* TIDAK -> MERAH */}
+                  {/* TIDAK */}
                   <div className="space-y-3">
                     <span className="text-xs font-bold text-slate-500 uppercase">
                       PILIHAN: TIDAK (TIDAK MAMPU IKUTI PERINTAH)
@@ -1186,13 +1172,12 @@ export const TriageWizard: React.FC = () => {
                         onClick={() => setStatusMentalAvpu('P')}
                         className={`w-full p-4 rounded-2xl border-2 text-left transition ${
                           statusMentalAvpu === 'P'
-                            ? 'border-red-500 bg-red-50 ring-4 ring-red-100'
+                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
                             : 'border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-sm text-slate-900">P — Pain (Hanya Respons Nyeri)</span>
-                          <span className="text-xs px-2 py-0.5 rounded bg-red-200 text-red-900 font-bold">MERAH</span>
                         </div>
                       </button>
 
@@ -1201,13 +1186,12 @@ export const TriageWizard: React.FC = () => {
                         onClick={() => setStatusMentalAvpu('U')}
                         className={`w-full p-4 rounded-2xl border-2 text-left transition ${
                           statusMentalAvpu === 'U'
-                            ? 'border-red-500 bg-red-50 ring-4 ring-red-100'
+                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
                             : 'border-slate-200 hover:bg-slate-50'
                         }`}
                       >
                         <div className="flex items-center justify-between">
                           <span className="font-extrabold text-sm text-slate-900">U — Unresponsive (Koma / Tidak Sadar)</span>
-                          <span className="text-xs px-2 py-0.5 rounded bg-red-200 text-red-900 font-bold">MERAH</span>
                         </div>
                       </button>
                     </div>
@@ -1215,15 +1199,15 @@ export const TriageWizard: React.FC = () => {
                 </div>
 
                 <div className="p-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-4">
-                  <div className="text-xs sm:text-sm text-slate-800">
-                    Hasil Keputusan: <strong>{statusMentalAvpu === 'A' || statusMentalAvpu === 'V' ? '🟡 KUNING / DELAYED (Prioritas 2)' : '🔴 MERAH / IMMEDIATE (Prioritas 1)'}</strong>
+                  <div className="text-xs sm:text-sm text-slate-700 font-medium">
+                    Status respons mental pasien telah dicatat.
                   </div>
                   <button
                     type="button"
                     onClick={() => setCurrentStep('rujukan')}
                     className="px-5 py-2.5 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm shadow-md"
                   >
-                    Lanjut ke Hasil & Rujukan &rarr;
+                    Lanjut ke Rujukan &rarr;
                   </button>
                 </div>
 
@@ -1354,7 +1338,7 @@ export const TriageWizard: React.FC = () => {
                 onClick={handleSubmit}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-2xl font-black text-white bg-red-600 hover:bg-red-700 active:scale-95 shadow-xl shadow-red-600/30 transition text-base cursor-pointer"
               >
-                <CheckCircle2 className="w-5 h-5" /> Simpan & Buka Hasil Triase
+                <CheckCircle2 className="w-5 h-5" /> Simpan & Lihat Hasil Triase
               </button>
             </div>
           </form>

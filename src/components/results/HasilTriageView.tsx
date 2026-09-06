@@ -65,6 +65,9 @@ export const HasilTriageView: React.FC<HasilTriageViewProps> = ({ recordId }) =>
       if (params.get('edit') === 'true' || window.location.hash === '#edit') {
         setIsEditModalOpen(true);
       }
+      if (params.get('print') === 'true' || window.location.hash === '#print') {
+        setShowPrintMode(true);
+      }
     }
 
     if (id && id !== '[id]' && id !== 'hasil') {
@@ -164,10 +167,25 @@ export const HasilTriageView: React.FC<HasilTriageViewProps> = ({ recordId }) =>
             {copied ? 'Tersalin!' : 'Salin Rekap'}
           </button>
           <button
-            onClick={() => window.print()}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition"
+            type="button"
+            onClick={() => setShowPrintMode(!showPrintMode)}
+            className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition cursor-pointer ${
+              showPrintMode
+                ? 'text-slate-900 bg-slate-200 hover:bg-slate-300'
+                : 'text-slate-700 bg-slate-100 hover:bg-slate-200'
+            }`}
+            title="Lihat format dokumen cetak resmi A4"
           >
-            <Download className="w-4 h-4" /> PDF / Cetak
+            <Printer className="w-4 h-4 text-slate-700" />
+            {showPrintMode ? 'Tampilan Web' : 'Pratinjau Cetak'}
+          </button>
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl text-xs sm:text-sm font-bold text-white bg-slate-900 hover:bg-slate-800 transition cursor-pointer shadow-sm"
+            title="Cetak atau Simpan PDF Lembar Triase Resmi"
+          >
+            <Download className="w-4 h-4" /> Cetak PDF (A4)
           </button>
           <a
             href="/triage/input"
@@ -178,13 +196,16 @@ export const HasilTriageView: React.FC<HasilTriageViewProps> = ({ recordId }) =>
         </div>
       </div>
 
-      {/* Hero Result Banner Card */}
-      <HasilBadge
-        kategori={record.hasilKategori}
-        prioritas={record.hasilPrioritas}
-        size="hero"
-        showDescription={true}
-      />
+      {/* 1. Tampilan Layar Interaktif (Normal View) - Tersembunyi saat Cetak (no-print) */}
+      {!showPrintMode ? (
+        <div className="no-print space-y-6">
+          {/* Hero Result Banner Card */}
+          <HasilBadge
+            kategori={record.hasilKategori}
+            prioritas={record.hasilPrioritas}
+            size="hero"
+            showDescription={true}
+          />
 
       {/* Alert banner if additional clinical/cultural data is not yet complete */}
       {!isDataLengkap && (
@@ -480,10 +501,21 @@ export const HasilTriageView: React.FC<HasilTriageViewProps> = ({ recordId }) =>
           )}
         </div>
       </div>
+        </div>
+      ) : (
+        /* 2. Mode Pratinjau Dokumen Cetak A4 di Layar (no-print) */
+        <div className="no-print space-y-4">
+          <PrintView
+            record={record}
+            onBack={() => setShowPrintMode(false)}
+            isPrintMedia={false}
+          />
+        </div>
+      )}
 
-      {/* Hidden Print Sheet that activates on window.print() */}
-      <div className="hidden print:block">
-        <PrintView record={record} />
+      {/* 3. Lembar Cetak Medis Resmi saat window.print() / Ctrl + P (@media print) */}
+      <div className="hidden print:block w-full">
+        <PrintView record={record} isPrintMedia={true} />
       </div>
 
       {/* Edit / Complete Data Modal */}
