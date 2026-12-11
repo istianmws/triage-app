@@ -78,40 +78,59 @@ import BaseLayout from '../layouts/BaseLayout.astro';
       </div>
 
       <div class="space-y-4 text-xs sm:text-sm font-mono bg-slate-900 text-slate-100 p-6 rounded-2xl overflow-x-auto">
-        <div class="text-emerald-400 font-bold">
-          [STEP 1] DAPAT BERJALAN? (Instruksi: "Silakan berjalan ke arah saya")
+        <div class="text-sky-400 font-bold">
+          [ASESMEN AWAL EMS] Identifikasi Lokasi, Jumlah Korban, Bahasa, dan Jenis Kelamin (Transcultural) &rarr; MULAI TRIAGE (START)
+        </div>
+
+        <div class="text-emerald-400 font-bold pt-2">
+          [1] KEMAMPUAN BERJALAN: Apakah korban dapat berjalan? (Walking Wounded)
         </div>
         <div class="pl-4 border-l-2 border-slate-700 space-y-1">
-          <div>├─ <span class="text-emerald-400 font-bold">YA</span> &rarr; 🟢 <strong class="text-emerald-300">HIJAU / MINOR (Prioritas 3)</strong> [SELESAI]</div>
-          <div>└─ <span class="text-red-400 font-bold">TIDAK</span> &rarr; Lanjut ke STEP 2</div>
+          <div>├─ <span class="text-emerald-400 font-bold">YA</span> &rarr; 🟢 <strong class="text-emerald-300">HIJAU (MINOR)</strong> [SELESAI]</div>
+          <div>└─ <span class="text-red-400 font-bold">TIDAK</span> &rarr; Lanjut ke Penilaian Respirasi</div>
         </div>
 
         <div class="text-amber-400 font-bold pt-2">
-          [STEP 2] BERNAPAS?
+          [2] RESPIRASI: Apakah terdapat respirasi?
         </div>
         <div class="pl-4 border-l-2 border-slate-700 space-y-1">
-          <div>├─ <span class="text-emerald-400 font-bold">YA</span> &rarr; Hitung Laju Pernapasan (RR) 15 detik:</div>
-          <div class="pl-4">│  ├─ <span class="text-red-400 font-bold">RR &gt; 30x/m</span> &rarr; 🔴 <strong class="text-red-300">MERAH / IMMEDIATE (Prioritas 1)</strong> [SELESAI]</div>
-          <div class="pl-4">│  └─ <span class="text-emerald-400 font-bold">RR ≤ 30x/m</span> &rarr; Lanjut ke STEP 3</div>
-          <div>└─ <span class="text-red-400 font-bold">TIDAK</span> &rarr; Buka Jalan Napas (Head tilt-chin lift):</div>
-          <div class="pl-4">   ├─ <span class="text-red-400 font-bold">TETAP TIDAK</span> &rarr; ⚫ <strong class="text-slate-300">HITAM / EXPECTANT (Prioritas 4)</strong> [SELESAI]</div>
-          <div class="pl-4">   └─ <span class="text-emerald-400 font-bold">MULAI BERNAPAS</span> &rarr; 🔴 <strong class="text-red-300">MERAH / IMMEDIATE (Prioritas 1)</strong> [SELESAI]</div>
+          <div>├─ <span class="text-red-400 font-bold">TIDAK ADA RESPIRASI</span> &rarr; Lakukan head tilt / open airway:</div>
+          <div class="pl-4">│  ├─ <span class="text-red-400 font-bold">TETAP TIDAK BERNAPAS</span> &rarr; ⚫ <strong class="text-slate-300">HITAM (DECEASED)</strong> [SELESAI]</div>
+          <div class="pl-4">│  └─ <span class="text-emerald-400 font-bold">BERNAPAS SETELAH OPEN AIRWAY</span> &rarr; 🔴 <strong class="text-red-300">MERAH (IMMEDIATE)</strong> [SELESAI]</div>
+          <div>└─ <span class="text-emerald-400 font-bold">BERNAPAS</span> &rarr; Lanjut ke Frekuensi Respirasi</div>
+        </div>
+
+        <div class="text-amber-300 font-bold pt-2">
+          [3] FREKUENSI RESPIRASI: Apakah respirasi &gt; 30 kali/menit?
+        </div>
+        <div class="pl-4 border-l-2 border-slate-700 space-y-1">
+          <div>├─ <span class="text-red-400 font-bold">YA</span> &rarr; 🔴 <strong class="text-red-300">MERAH (IMMEDIATE)</strong> [SELESAI]</div>
+          <div>└─ <span class="text-emerald-400 font-bold">TIDAK</span> &rarr; Lanjut ke Penilaian Perfusi</div>
         </div>
 
         <div class="text-blue-400 font-bold pt-2">
-          [STEP 3] PERFUSI (Nadi Radial & CRT)
+          [4] PERFUSI: Perfusi kapiler &gt; 2 detik ATAU Nadi &lt; 60 / &gt; 100 kali/menit?
         </div>
         <div class="pl-4 border-l-2 border-slate-700 space-y-1">
-          <div>├─ <span class="text-red-400 font-bold">TIDAK ADEKUAT</span> (Nadi tidak teraba ATAU CRT &gt; 2s) &rarr; 🔴 <strong class="text-red-300">MERAH (Prioritas 1)</strong> [SELESAI]</div>
-          <div>└─ <span class="text-emerald-400 font-bold">ADEKUAT</span> (Nadi teraba DAN CRT ≤ 2s) &rarr; Lanjut ke STEP 4</div>
+          <div>├─ <span class="text-red-400 font-bold">YA</span> &rarr; 🔴 <strong class="text-red-300">MERAH (IMMEDIATE)</strong> [SELESAI]</div>
+          <div>└─ <span class="text-emerald-400 font-bold">TIDAK</span> &rarr; Lanjut ke Status Mental</div>
         </div>
 
         <div class="text-purple-400 font-bold pt-2">
-          [STEP 4] STATUS MENTAL (Skala AVPU: Alert / Verbal / Pain / Unresponsive)
+          [5] STATUS MENTAL: Korban tidak mampu mengikuti perintah sederhana?
         </div>
         <div class="pl-4 border-l-2 border-slate-700 space-y-1">
-          <div>├─ <span class="text-red-400 font-bold">TIDAK (P atau U)</span> &rarr; 🔴 <strong class="text-red-300">MERAH / IMMEDIATE (Prioritas 1)</strong> [SELESAI]</div>
-          <div>└─ <span class="text-emerald-400 font-bold">YA (A atau V)</span> &rarr; 🟡 <strong class="text-amber-300">KUNING / DELAYED (Prioritas 2)</strong> [SELESAI]</div>
+          <div>├─ <span class="text-red-400 font-bold">YA</span> &rarr; 🔴 <strong class="text-red-300">MERAH (IMMEDIATE)</strong> [SELESAI]</div>
+          <div>└─ <span class="text-emerald-400 font-bold">TIDAK</span> &rarr; Lanjut ke Pengukuran Nyeri</div>
+        </div>
+
+        <div class="text-rose-400 font-bold pt-2">
+          [6] PENGUKURAN NYERI (Face Pain Scale 0–10)
+        </div>
+        <div class="pl-4 border-l-2 border-slate-700 space-y-1">
+          <div>├─ <span class="text-red-400 font-bold">SKOR 8–10</span> &rarr; 🔴 <strong class="text-red-300">MERAH (IMMEDIATE)</strong></div>
+          <div>├─ <span class="text-amber-400 font-bold">SKOR 1–7</span> &rarr; 🟡 <strong class="text-amber-300">KUNING (DELAYED)</strong></div>
+          <div>└─ <span class="text-emerald-400 font-bold">SKOR 0</span> &rarr; 🟢 <strong class="text-emerald-300">HIJAU (MINOR)</strong></div>
         </div>
       </div>
     </div>
@@ -135,28 +154,28 @@ import BaseLayout from '../layouts/BaseLayout.astro';
           </thead>
           <tbody class="divide-y divide-slate-100">
             <tr class="hover:bg-red-50/50">
-              <td class="p-3 font-black text-red-700">🔴 MERAH (Immediate)</td>
+              <td class="p-3 font-black text-red-700">🔴 MERAH (IMMEDIATE)</td>
               <td class="p-3 font-bold">1 — Segera</td>
-              <td class="p-3 text-slate-700">Tidak mampu berjalan; RR &gt; 30; Nadi tidak teraba/CRT &gt; 2s; atau status mental P/U.</td>
-              <td class="p-3 text-slate-700">Evakuasi & stabilisasi SEGERA ke RS Rujukan.</td>
+              <td class="p-3 text-slate-700">Bernapas setelah open airway; respirasi &gt; 30x/menit; CRT &gt; 2 detik atau nadi &lt; 60 / &gt; 100x/menit; tidak mampu ikuti perintah sederhana; atau skor nyeri 8–10.</td>
+              <td class="p-3 text-slate-700">Prioritaskan penanganan segera.</td>
             </tr>
             <tr class="hover:bg-amber-50/50">
-              <td class="p-3 font-black text-amber-700">🟡 KUNING (Delayed)</td>
+              <td class="p-3 font-black text-amber-700">🟡 KUNING (DELAYED)</td>
               <td class="p-3 font-bold">2 — Tertunda</td>
-              <td class="p-3 text-slate-700">Tidak berjalan namun RR ≤ 30, perfusi adekuat, sadar (A/V).</td>
-              <td class="p-3 text-slate-700">Perawatan dapat ditunda, observasi berkala.</td>
+              <td class="p-3 text-slate-700">Kondisi serius tetapi masih dapat ditunda sementara (respirasi ≤ 30, perfusi normal, mampu ikuti perintah, skor nyeri 1–7).</td>
+              <td class="p-3 text-slate-700">Penanganan dapat ditunda sementara sesuai kategori.</td>
             </tr>
             <tr class="hover:bg-emerald-50/50">
-              <td class="p-3 font-black text-emerald-700">🟢 HIJAU (Minor)</td>
+              <td class="p-3 font-black text-emerald-700">🟢 HIJAU (MINOR)</td>
               <td class="p-3 font-bold">3 — Ringan</td>
-              <td class="p-3 text-slate-700">Dapat berjalan mandiri, tanda vital stabil, luka ringan.</td>
-              <td class="p-3 text-slate-700">Pertolongan pertama di titik kumpul aman.</td>
+              <td class="p-3 text-slate-700">Cedera relatif ringan, dapat berjalan (walking wounded), atau skor nyeri 0.</td>
+              <td class="p-3 text-slate-700">Lanjutkan pemantauan dan penanganan sesuai kondisi.</td>
             </tr>
             <tr class="hover:bg-slate-100">
-              <td class="p-3 font-black text-slate-900">⚫ HITAM (Expectant)</td>
+              <td class="p-3 font-black text-slate-900">⚫ HITAM (DECEASED)</td>
               <td class="p-3 font-bold">4 — Meninggal</td>
-              <td class="p-3 text-slate-700">Tidak bernapas meski jalan napas telah dimanipulasi.</td>
-              <td class="p-3 text-slate-700">Kantong jenazah, hormati nilai kultural keluarga.</td>
+              <td class="p-3 text-slate-700">Tidak bernapas setelah pembukaan jalan napas (head tilt / open airway).</td>
+              <td class="p-3 text-slate-700">Tandai sebagai kategori hitam sesuai algoritme.</td>
             </tr>
           </tbody>
         </table>
