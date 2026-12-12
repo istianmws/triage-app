@@ -4,8 +4,6 @@ import { getTriageRecords } from '../../lib/triage-storage';
 import { HasilBadge } from '../HasilBadge';
 import {
   Search,
-  Calendar,
-  Filter,
   Plus,
   Printer,
   ChevronRight,
@@ -13,12 +11,10 @@ import {
   Clock,
   MapPin,
   RefreshCw,
-  User,
-  HeartPulse,
+  Users,
   FileSpreadsheet,
 } from 'lucide-react';
 import { exportTriageToExcel } from '../../lib/triage-excel';
-import { LengkapiDataModal } from './LengkapiDataModal';
 
 export const DataPasienList: React.FC = () => {
   const [records, setRecords] = useState<TriageRecord[]>(() => getTriageRecords());
@@ -27,11 +23,6 @@ export const DataPasienList: React.FC = () => {
   const [dariTanggal, setDariTanggal] = useState('');
   const [sampaiTanggal, setSampaiTanggal] = useState('');
 
-  // Modal State for Lengkapi Data
-  const [selectedRecordForModal, setSelectedRecordForModal] = useState<TriageRecord | null>(null);
-  const [isModalOpen, setIsModalOpen] = useState(false);
-
-  // Load records on mount & filter change
   const reloadRecords = () => {
     const data = getTriageRecords({
       namaPasien: searchQuery,
@@ -44,13 +35,6 @@ export const DataPasienList: React.FC = () => {
 
   useEffect(() => {
     reloadRecords();
-  }, [searchQuery, selectedKategori, dariTanggal, sampaiTanggal]);
-
-  // Listen to global updates
-  useEffect(() => {
-    const handleUpdated = () => reloadRecords();
-    window.addEventListener('triage_record_updated', handleUpdated);
-    return () => window.removeEventListener('triage_record_updated', handleUpdated);
   }, [searchQuery, selectedKategori, dariTanggal, sampaiTanggal]);
 
   const handleExportExcel = () => {
@@ -82,13 +66,13 @@ export const DataPasienList: React.FC = () => {
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-red-50 text-red-700 text-xs font-bold uppercase tracking-wider mb-1">
-            <FileText className="w-3.5 h-3.5" /> Rekam Medis Prehospital
+            <FileText className="w-3.5 h-3.5" /> Rekam Triage Prehospital
           </div>
           <h1 className="text-2xl sm:text-3xl font-extrabold text-slate-900 tracking-tight">
-            Data Pasien & Riwayat Triase
+            Data Pasien & Riwayat Triage
           </h1>
           <p className="text-xs sm:text-sm text-slate-500 mt-0.5">
-            Daftar korban dan hasil klasifikasi triase lapangan tim siaga Mas Gono
+            Daftar korban dan hasil klasifikasi TC-START (Transcultural START)
           </p>
         </div>
 
@@ -105,20 +89,18 @@ export const DataPasienList: React.FC = () => {
             href="/triage/input"
             className="inline-flex items-center gap-2 px-5 py-3 rounded-2xl font-extrabold text-white bg-red-600 hover:bg-red-700 active:scale-95 shadow-lg shadow-red-500/25 transition text-xs sm:text-sm"
           >
-            <Plus className="w-4 h-4" /> Triage Pasien Baru
+            <Plus className="w-4 h-4" /> Triage Baru
           </a>
         </div>
       </div>
 
       {/* Filter Card */}
       <div className="bg-white rounded-3xl border border-slate-200/80 p-5 shadow-sm space-y-4">
-        {/* Search & Date Filter Row */}
         <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
-          {/* Search text */}
           <div className="sm:col-span-6 relative">
             <input
               type="text"
-              placeholder="Cari nama pasien, no. kasus, lokasi..."
+              placeholder="Cari nama korban, no. kasus, lokasi..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full px-4 py-2.5 pl-10 rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-sm font-medium outline-none"
@@ -126,7 +108,6 @@ export const DataPasienList: React.FC = () => {
             <Search className="w-4 h-4 text-slate-400 absolute left-3.5 top-3.5" />
           </div>
 
-          {/* Date from */}
           <div className="sm:col-span-3 relative">
             <input
               type="date"
@@ -137,7 +118,6 @@ export const DataPasienList: React.FC = () => {
             />
           </div>
 
-          {/* Date to */}
           <div className="sm:col-span-3 relative">
             <input
               type="date"
@@ -195,7 +175,7 @@ export const DataPasienList: React.FC = () => {
           <div className="w-16 h-16 rounded-full bg-slate-100 flex items-center justify-center mx-auto text-slate-400">
             <Search className="w-8 h-8" />
           </div>
-          <h3 className="text-lg font-bold text-slate-800">Tidak ada data pasien yang sesuai</h3>
+          <h3 className="text-lg font-bold text-slate-800">Tidak ada data korban yang sesuai</h3>
           <p className="text-xs sm:text-sm text-slate-500 max-w-sm mx-auto">
             Coba ubah kata kunci pencarian atau bersihkan filter tanggal dan kategori warna.
           </p>
@@ -218,16 +198,11 @@ export const DataPasienList: React.FC = () => {
               minute: '2-digit',
             });
 
-            const isKlinisComplete = rec.gcs?.total !== undefined || rec.skorNyeri !== undefined;
-            const isTransculturalComplete = !!rec.transcultural;
-            const isLengkap = isKlinisComplete && isTransculturalComplete;
-
             return (
               <div
                 key={rec.id}
                 className="bg-white rounded-2xl border border-slate-200/90 hover:border-slate-300 p-4 sm:p-5 shadow-sm hover:shadow-md transition flex flex-col sm:flex-row sm:items-center justify-between gap-4 group"
               >
-                {/* Left details */}
                 <div className="space-y-2 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <HasilBadge kategori={rec.hasilKategori} prioritas={rec.hasilPrioritas} size="sm" />
@@ -237,15 +212,6 @@ export const DataPasienList: React.FC = () => {
                     <span className="text-xs text-slate-400 flex items-center gap-1">
                       <Clock className="w-3 h-3" /> {formattedDate}
                     </span>
-                    {isLengkap ? (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-emerald-100 text-emerald-800 border border-emerald-300">
-                        ✓ Data Lengkap
-                      </span>
-                    ) : (
-                      <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-amber-100 text-amber-800 border border-amber-300">
-                        ⚠️ Belum Lengkap
-                      </span>
-                    )}
                   </div>
 
                   <div>
@@ -256,17 +222,15 @@ export const DataPasienList: React.FC = () => {
                       <span className="flex items-center gap-1">
                         <MapPin className="w-3 h-3 text-slate-400" /> {rec.lokasiKejadian}
                       </span>
+                      <span className="flex items-center gap-1">
+                        <Users className="w-3 h-3 text-slate-400" /> {rec.jumlahKorban ?? 1} korban
+                      </span>
                       <span className="capitalize">
                         &bull; {rec.jenisKelamin} ({rec.bahasa})
                       </span>
-                      {rec.gcs?.total && (
-                        <span className="font-semibold text-slate-700">
-                          &bull; GCS: {rec.gcs.total}/15
-                        </span>
-                      )}
                       {rec.skorNyeri !== undefined && (
                         <span className="font-semibold text-slate-700">
-                          &bull; Nyeri: {rec.skorNyeri}/10
+                          &bull; Face Pain Scale: {rec.skorNyeri}/10
                         </span>
                       )}
                     </div>
@@ -277,37 +241,15 @@ export const DataPasienList: React.FC = () => {
                   </div>
                 </div>
 
-                {/* Right CTA buttons */}
                 <div className="flex flex-wrap items-center gap-2 self-end sm:self-center">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setSelectedRecordForModal(rec);
-                      setIsModalOpen(true);
-                    }}
-                    className={`inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold transition shadow-sm ${
-                      isLengkap
-                        ? 'text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200'
-                        : 'text-white bg-amber-600 hover:bg-amber-700 active:scale-95 shadow-amber-600/20'
-                    }`}
-                    title={isLengkap ? 'Edit Data Klinis & Budaya' : 'Lengkapi Data Klinis & Budaya'}
-                  >
-                    <HeartPulse className="w-3.5 h-3.5" />
-                    <span>{isLengkap ? 'Edit Data' : 'Lengkapi Data'}</span>
-                  </button>
                   <a
                     href={`/triage/hasil/${rec.id}`}
                     className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-bold text-slate-700 bg-slate-100 hover:bg-slate-200 transition"
                   >
-                    <FileText className="w-3.5 h-3.5" /> Detail Triase
+                    <FileText className="w-3.5 h-3.5" /> Detail Triage
                   </a>
                   <a
                     href={`/triage/hasil/${rec.id}#print`}
-                    onClick={() => {
-                      setTimeout(() => {
-                        window.location.href = `/triage/hasil/${rec.id}`;
-                      }, 100);
-                    }}
                     className="p-2 rounded-xl text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 transition"
                     title="Cetak Lembar Triage"
                   >
@@ -325,19 +267,6 @@ export const DataPasienList: React.FC = () => {
           })}
         </div>
       )}
-
-      {/* Modal Lengkapi Data Klinis & Transcultural */}
-      <LengkapiDataModal
-        isOpen={isModalOpen}
-        record={selectedRecordForModal}
-        onClose={() => {
-          setIsModalOpen(false);
-          setSelectedRecordForModal(null);
-        }}
-        onSuccess={(updated) => {
-          setRecords((prev) => prev.map((r) => (r.id === updated.id ? updated : r)));
-        }}
-      />
     </div>
   );
 };

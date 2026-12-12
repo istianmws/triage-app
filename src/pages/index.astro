@@ -87,13 +87,13 @@ import { TRIAGE_METADATA } from '../lib/triage-algorithm';
               </span>
               <span class="w-3.5 h-3.5 rounded-full bg-red-600 animate-pulse"></span>
             </div>
-            <h3 class="text-lg font-black text-red-900 tracking-tight">🔴 MERAH / IMMEDIATE</h3>
+            <h3 class="text-lg font-black text-red-900 tracking-tight">🔴 MERAH (IMMEDIATE)</h3>
             <p class="text-xs text-red-950/80 leading-relaxed font-medium">
-              Tidak mampu berjalan; Laju napas RR &gt; 30x/m; Nadi radial tidak teraba / CRT &gt; 2 detik; atau kesadaran menurun (P/U).
+              Bernapas setelah open airway; respirasi &gt; 30x/menit; CRT &gt; 2 detik atau nadi &lt; 60 / &gt; 100x/menit; tidak mampu ikuti perintah sederhana; atau skor nyeri 8–10.
             </p>
           </div>
           <div class="pt-3 border-t border-red-200/80 text-[11px] font-bold text-red-800">
-            Tindakan: Evakuasi & tindakan SEGERA ke RS Rujukan.
+            Tindak Lanjut: Prioritaskan penanganan segera.
           </div>
         </div>
 
@@ -106,13 +106,13 @@ import { TRIAGE_METADATA } from '../lib/triage-algorithm';
               </span>
               <span class="w-3.5 h-3.5 rounded-full bg-amber-500"></span>
             </div>
-            <h3 class="text-lg font-black text-amber-900 tracking-tight">🟡 KUNING / DELAYED</h3>
+            <h3 class="text-lg font-black text-amber-900 tracking-tight">🟡 KUNING (DELAYED)</h3>
             <p class="text-xs text-amber-950/80 leading-relaxed font-medium">
-              Tidak berjalan namun pernapasan stabil (RR ≤ 30), perfusi adekuat (nadi teraba, CRT ≤ 2s), dan sadar (A/V).
+              Kondisi serius tetapi masih dapat ditunda sementara: respirasi ≤ 30x/menit, perfusi normal, mampu ikuti perintah sederhana, skor nyeri 1–7.
             </p>
           </div>
           <div class="pt-3 border-t border-amber-200/80 text-[11px] font-bold text-amber-800">
-            Tindakan: Perawatan dapat ditunda, pantau ketat TTV.
+            Tindak Lanjut: Penanganan dapat ditunda sementara sesuai kategori.
           </div>
         </div>
 
@@ -125,13 +125,13 @@ import { TRIAGE_METADATA } from '../lib/triage-algorithm';
               </span>
               <span class="w-3.5 h-3.5 rounded-full bg-emerald-600"></span>
             </div>
-            <h3 class="text-lg font-black text-emerald-900 tracking-tight">🟢 HIJAU / MINOR</h3>
+            <h3 class="text-lg font-black text-emerald-900 tracking-tight">🟢 HIJAU (MINOR)</h3>
             <p class="text-xs text-emerald-950/80 leading-relaxed font-medium">
-              Pasien mampu berjalan mandiri ke arah petugas, laju napas dan sirkulasi stabil, cedera minimal.
+              Cedera relatif ringan: korban dapat berjalan (walking wounded), atau respirasi, perfusi, status mental normal dengan skor nyeri 0.
             </p>
           </div>
           <div class="pt-3 border-t border-emerald-200/80 text-[11px] font-bold text-emerald-800">
-            Tindakan: Luka ringan/rawat jalan di titik kumpul aman.
+            Tindak Lanjut: Lanjutkan pemantauan dan penanganan sesuai kondisi.
           </div>
         </div>
 
@@ -144,78 +144,55 @@ import { TRIAGE_METADATA } from '../lib/triage-algorithm';
               </span>
               <span class="w-3.5 h-3.5 rounded-full bg-slate-800"></span>
             </div>
-            <h3 class="text-lg font-black text-slate-900 tracking-tight">⚫ HITAM / EXPECTANT</h3>
+            <h3 class="text-lg font-black text-slate-900 tracking-tight">⚫ HITAM (DECEASED)</h3>
             <p class="text-xs text-slate-700 leading-relaxed font-medium">
-              Tidak ada tanda napas spontan meski jalan napas telah dibuka (Head tilt-chin lift/jaw thrust).
+              Tidak bernapas setelah pembukaan jalan napas (head tilt / open airway).
             </p>
           </div>
           <div class="pt-3 border-t border-slate-300 text-[11px] font-bold text-slate-800">
-            Tindakan: Tidak dapat diselamatkan/kantong jenazah.
+            Tindak Lanjut: Tandai sebagai kategori hitam sesuai algoritme.
           </div>
         </div>
       </div>
     </div>
 
-    <!-- Transcultural Nursing Approach Section -->
+    <!-- Transcultural Asesmen Awal Section -->
     <div class="rounded-3xl bg-white border border-slate-200/90 p-6 sm:p-8 shadow-sm space-y-6">
       <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-100 pb-4">
         <div>
           <div class="inline-flex items-center gap-2 text-xs font-black uppercase tracking-wider text-red-600 mb-1">
             <span class="w-2 h-2 rounded-full bg-red-600"></span>
-            Nilai Keperawatan Lintas Budaya
+            Asesmen Awal Transcultural
           </div>
           <h2 class="text-xl sm:text-2xl font-black text-slate-900 tracking-tight">
-            Transcultural Nursing Approach
+            Pengaktifan EMS & Identifikasi Awal
           </h2>
           <p class="text-xs sm:text-sm text-slate-500">
-            4 Pilar Komunikasi Terapeutik & Sensitivitas Budaya pada Pelayanan Prehospital Mas Gono
+            Bahasa yang digunakan dan jenis kelamin menjadi bagian dari asesmen awal transcultural sebelum memulai triage
           </p>
         </div>
       </div>
 
       <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-xs sm:text-sm">
-        <!-- Pilar 1 -->
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-          <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">
-            1
-          </div>
-          <h4 class="font-extrabold text-slate-900">Bahasa & Komunikasi</h4>
-          <p class="text-slate-600 leading-relaxed text-xs">
-            Gunakan bahasa ibu / daerah yang dimengerti pasien (Indonesia, Jawa, Madura, Sunda) guna menurunkan kecemasan korban.
-          </p>
+          <div class="w-8 h-8 rounded-xl bg-red-100 text-red-700 flex items-center justify-center font-black">1</div>
+          <h4 class="font-extrabold text-slate-900">Lokasi Kejadian</h4>
+          <p class="text-slate-600 leading-relaxed text-xs">Identifikasi lokasi kejadian saat menerima laporan EMS.</p>
         </div>
-
-        <!-- Pilar 2 -->
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-          <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-black">
-            2
-          </div>
-          <h4 class="font-extrabold text-slate-900">Sensitivitas Gender & Privasi</h4>
-          <p class="text-slate-600 leading-relaxed text-xs">
-            Jaga martabat dan aurat pasien saat pemeriksaan pakaian/cedera, sediakan pendamping sesama gender bila memungkinkan.
-          </p>
+          <div class="w-8 h-8 rounded-xl bg-amber-100 text-amber-700 flex items-center justify-center font-black">2</div>
+          <h4 class="font-extrabold text-slate-900">Jumlah Korban</h4>
+          <p class="text-slate-600 leading-relaxed text-xs">Catat jumlah korban di lokasi untuk kesiapan penanganan.</p>
         </div>
-
-        <!-- Pilar 3 -->
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-          <div class="w-8 h-8 rounded-xl bg-rose-100 text-rose-700 flex items-center justify-center font-black">
-            3
-          </div>
-          <h4 class="font-extrabold text-slate-900">Respons Terhadap Nyeri</h4>
-          <p class="text-slate-600 leading-relaxed text-xs">
-            Hargai ekspresi nyeri khas budaya lokal (doa, dzikir, erangan) secara empatik tanpa menghakimi toleransi nyeri korban.
-          </p>
+          <div class="w-8 h-8 rounded-xl bg-blue-100 text-blue-700 flex items-center justify-center font-black">3</div>
+          <h4 class="font-extrabold text-slate-900">Bahasa yang Digunakan</h4>
+          <p class="text-slate-600 leading-relaxed text-xs">Bagian dari asesmen awal transcultural untuk komunikasi efektif.</p>
         </div>
-
-        <!-- Pilar 4 -->
         <div class="p-4 rounded-2xl bg-slate-50 border border-slate-100 space-y-2">
-          <div class="w-8 h-8 rounded-xl bg-emerald-100 text-emerald-700 flex items-center justify-center font-black">
-            4
-          </div>
-          <h4 class="font-extrabold text-slate-900">Dukungan Keluarga</h4>
-          <p class="text-slate-600 leading-relaxed text-xs">
-            Libatkan keluarga terdekat dalam proses pendampingan ambulans untuk memberikan dukungan psikologis yang menenangkan.
-          </p>
+          <div class="w-8 h-8 rounded-xl bg-purple-100 text-purple-700 flex items-center justify-center font-black">4</div>
+          <h4 class="font-extrabold text-slate-900">Jenis Kelamin</h4>
+          <p class="text-slate-600 leading-relaxed text-xs">Bagian dari asesmen awal transcultural untuk sensitivitas penanganan.</p>
         </div>
       </div>
     </div>

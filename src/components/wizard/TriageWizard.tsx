@@ -1,171 +1,103 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import type {
-  KategoriTriage,
   BahasaPasien,
   JenisKelamin,
-  KeadaanKhusus,
-  KategoriWaktu,
-  CrtValue,
-  AvpuValue,
-  TriageRecord,
 } from '../../lib/types';
 import { hitungTriage } from '../../lib/triage-algorithm';
 import {
   saveTriageRecord,
   getSavedOfficerName,
-  setSavedOfficerName,
-  determineWaktuKategori,
   generateNoKasus,
 } from '../../lib/triage-storage';
 import { HasilBadge } from '../HasilBadge';
 import {
-  Activity,
-  HeartPulse,
   User,
   MapPin,
-  Clock,
-  Globe2,
   Users,
-  ShieldCheck,
   ChevronRight,
   ChevronLeft,
   CheckCircle2,
-  Play,
-  RotateCcw,
   Hospital,
   AlertCircle,
-  Sparkles,
-  Info,
 } from 'lucide-react';
 import confetti from 'canvas-confetti';
 
+const FACE_PAIN_SCALE: { score: number; face: string; label: string }[] = [
+  { score: 0, face: '😀', label: 'Tidak Nyeri' },
+  { score: 1, face: '🙂', label: 'Sangat Ringan' },
+  { score: 2, face: '🙂', label: 'Ringan' },
+  { score: 3, face: '🙂', label: 'Ringan' },
+  { score: 4, face: '😐', label: 'Sedang' },
+  { score: 5, face: '😐', label: 'Sedang' },
+  { score: 6, face: '🙁', label: 'Cukup Berat' },
+  { score: 7, face: '🙁', label: 'Cukup Berat' },
+  { score: 8, face: '😣', label: 'Berat' },
+  { score: 9, face: '😣', label: 'Sangat Berat' },
+  { score: 10, face: '😭', label: 'Tak Tertahankan' },
+];
+
 export const TriageWizard: React.FC = () => {
-  // Navigation step state
-  // Steps: 'identitas' | 'algoritma' | 'rujukan'
-  const [currentStep, setCurrentStep] = useState<'identitas' | 'algoritma' | 'rujukan'>('identitas');
+  // Steps: 'asesmen' | 'algoritma' | 'tindak_lanjut'
+  const [currentStep, setCurrentStep] = useState<'asesmen' | 'algoritma' | 'tindak_lanjut'>('asesmen');
 
-  // Sub-step inside algoritma: 1 (Jalan) | 2 (Napas/RR) | 3 (Perfusi) | '3A' (Respon Nyeri) | 4 (GCS/AVPU)
-  const [algoSubStep, setAlgoSubStep] = useState<number | string>(1);
+  // Sub-step inside algoritma:
+  // 1: Kemampuan Berjalan
+  // 2: Respirasi (+ head tilt / open airway)
+  // 3: Frekuensi Respirasi (> 30 kali/menit)
+  // 4: Perfusi (CRT > 2 detik / Nadi < 60 atau > 100 kali/menit)
+  // 5: Status Mental (Tidak mampu mengikuti perintah sederhana)
+  // 6: Pengukuran Nyeri (Face Pain Scale 0-10)
+  const [algoSubStep, setAlgoSubStep] = useState<number>(1);
 
-  // Bagian A State
-  const [namaPasien, setNamaPasien] = useState('');
-  const [namaPetugas, setNamaPetugas] = useState('');
+  // Bagian A: Pengaktifan EMS / Asesmen Awal
   const [lokasiKejadian, setLokasiKejadian] = useState('');
-  const [waktuKejadian, setWaktuKejadian] = useState(() => {
-    const now = new Date();
-    now.setMinutes(now.getMinutes() - now.getTimezoneOffset());
-    return now.toISOString().slice(0, 16);
-  });
-  const [waktuKategori, setWaktuKategori] = useState<KategoriWaktu>('pagi');
+  const [jumlahKorban, setJumlahKorban] = useState<number>(1);
   const [bahasa, setBahasa] = useState<BahasaPasien>('indonesia');
   const [jenisKelamin, setJenisKelamin] = useState<JenisKelamin>('laki-laki');
-  const [keadaanKhusus, setKeadaanKhusus] = useState<KeadaanKhusus>('tidak_ada');
-  const [identitasError, setIdentitasError] = useState('');
+  const [namaPasien, setNamaPasien] = useState('');
+  const [namaPetugas, setNamaPetugas] = useState('Mas Gono');
+  const [asesmenError, setAsesmenError] = useState('');
 
-  // Bagian B State (Algoritma)
+  // Bagian B: Alur Algoritme TC-START
   const [dapatBerjalan, setDapatBerjalan] = useState<boolean | null>(null);
   const [bernapas, setBernapas] = useState<boolean | null>(null);
   const [bernapasSetelahAirway, setBernapasSetelahAirway] = useState<boolean | null>(null);
-  const [frekuensiPernafasan, setFrekuensiPernafasan] = useState<number>(18);
-  const [rrKategori, setRrKategori] = useState<'<=30' | '>30'>('<=30');
-  const [nadiRadialTeraba, setNadiRadialTeraba] = useState<boolean | null>(null);
-  const [crt, setCrt] = useState<CrtValue>('<=2s');
+  const [respirasiLebih30, setRespirasiLebih30] = useState<boolean | null>(null);
+  const [perfusiTerganggu, setPerfusiTerganggu] = useState<boolean | null>(null);
+  const [tidakMampuIkutiPerintah, setTidakMampuIkutiPerintah] = useState<boolean | null>(null);
   const [skorNyeri, setSkorNyeri] = useState<number | null>(null);
-  const [statusMentalAvpu, setStatusMentalAvpu] = useState<AvpuValue>('A');
 
-  // Timer 15s helper state
-  const [timerRunning, setTimerRunning] = useState(false);
-  const [timerSeconds, setTimerSeconds] = useState(15);
-  const [tapBreaths, setTapBreaths] = useState(0);
-  const timerIntervalRef = useRef<any>(null);
-
-  // Bagian E State (Rujukan)
+  // Bagian C: Tindak Lanjut / Rujukan
   const [tujuanRujukan, setTujuanRujukan] = useState('RSU Tidar');
   const [customRujukan, setCustomRujukan] = useState('');
 
-  // Auto load officer name & auto update time category
   useEffect(() => {
     setNamaPetugas(getSavedOfficerName());
-    setWaktuKategori(determineWaktuKategori(new Date()));
   }, []);
-
-  // Update time category whenever datetime picker changes
-  const handleWaktuChange = (val: string) => {
-    setWaktuKejadian(val);
-    if (val) {
-      setWaktuKategori(determineWaktuKategori(new Date(val)));
-    }
-  };
-
-  // Timer logic for 15s respiratory rate count
-  useEffect(() => {
-    if (timerRunning) {
-      timerIntervalRef.current = setInterval(() => {
-        setTimerSeconds((prev) => {
-          if (prev <= 1) {
-            clearInterval(timerIntervalRef.current);
-            setTimerRunning(false);
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      clearInterval(timerIntervalRef.current);
-    }
-    return () => clearInterval(timerIntervalRef.current);
-  }, [timerRunning]);
-
-  const startTimer = () => {
-    setTimerSeconds(15);
-    setTapBreaths(0);
-    setTimerRunning(true);
-  };
-
-  const resetTimer = () => {
-    setTimerRunning(false);
-    setTimerSeconds(15);
-    setTapBreaths(0);
-  };
-
-  const handleTapBreath = () => {
-    const updated = tapBreaths + 1;
-    setTapBreaths(updated);
-    const estimatedRR = updated * 6; // 15 detik x 4 = 60 detik (1 menit)
-    setFrekuensiPernafasan(estimatedRR);
-    setRrKategori(estimatedRR > 30 ? '>30' : '<=30');
-  };
 
   // Live calculation of current triage result
   const calculatedResult = hitungTriage({
     dapatBerjalan: dapatBerjalan ?? false,
     bernapas: bernapas ?? undefined,
     bernapasSetelahAirway: bernapasSetelahAirway ?? undefined,
-    frekuensiPernafasan: frekuensiPernafasan,
-    rrKategori: rrKategori,
-    nadiRadialTeraba: nadiRadialTeraba ?? undefined,
-    crt: crt,
+    respirasiLebih30: respirasiLebih30 ?? undefined,
+    perfusiTerganggu: perfusiTerganggu ?? undefined,
+    tidakMampuIkutiPerintah: tidakMampuIkutiPerintah ?? undefined,
     skorNyeri: skorNyeri ?? undefined,
-    statusMentalAvpu: statusMentalAvpu,
   });
 
-  // Validation
-  const isIdentitasValid = namaPasien.trim() !== '' && lokasiKejadian.trim() !== '';
+  const isAsesmenValid = lokasiKejadian.trim() !== '' && jumlahKorban >= 1;
 
-  const handleNextFromIdentitas = () => {
-    if (!isIdentitasValid) {
-      setIdentitasError('Mohon lengkapi Nama Pasien dan Lokasi Kejadian terlebih dahulu.');
+  const handleNextFromAsesmen = () => {
+    if (!isAsesmenValid) {
+      setAsesmenError('Mohon lengkapi Lokasi Kejadian dan Jumlah Korban (minimal 1) terlebih dahulu.');
       return;
     }
-    setIdentitasError('');
-    if (namaPetugas) {
-      setSavedOfficerName(namaPetugas);
-    }
+    setAsesmenError('');
     setCurrentStep('algoritma');
     setAlgoSubStep(1);
   };
 
-  // Submit and save record
   const handleSubmit = (e?: React.FormEvent | React.MouseEvent) => {
     if (e && e.preventDefault) {
       e.preventDefault();
@@ -175,27 +107,23 @@ export const TriageWizard: React.FC = () => {
       const finalRujukan = tujuanRujukan === 'Lainnya' ? customRujukan || 'RS Lainnya' : tujuanRujukan;
 
       const newRecord = saveTriageRecord({
-        namaPasien: namaPasien.trim() || 'Korban Tanpa Nama',
+        namaPasien: namaPasien.trim() || `Korban (${jenisKelamin === 'laki-laki' ? 'L' : 'P'})`,
         namaPetugas: namaPetugas || 'Mas Gono',
         lokasiKejadian: lokasiKejadian.trim() || 'Lokasi Lapangan',
-        waktuKejadian: waktuKejadian ? new Date(waktuKejadian).toISOString() : new Date().toISOString(),
-        waktuKategori,
+        jumlahKorban: Math.max(1, jumlahKorban || 1),
+        waktuKejadian: new Date().toISOString(),
         bahasa,
         jenisKelamin,
-        keadaanKhusus,
         dapatBerjalan: dapatBerjalan ?? false,
         bernapas: bernapas ?? undefined,
         bernapasSetelahAirway: bernapasSetelahAirway ?? undefined,
-        frekuensiPernafasan,
-        rrKategori,
-        nadiRadialTeraba: nadiRadialTeraba ?? undefined,
-        crt,
+        respirasiLebih30: respirasiLebih30 ?? undefined,
+        perfusiTerganggu: perfusiTerganggu ?? undefined,
+        tidakMampuIkutiPerintah: tidakMampuIkutiPerintah ?? undefined,
         skorNyeri: skorNyeri ?? undefined,
-        statusMentalAvpu,
         tujuanRujukan: finalRujukan,
       });
 
-      // Trigger visual confetti
       try {
         confetti({
           particleCount: 80,
@@ -204,7 +132,6 @@ export const TriageWizard: React.FC = () => {
         });
       } catch { }
 
-      // Redirect to result page
       window.location.href = `/triage/hasil/${newRecord.id}`;
     } catch (err) {
       console.error('Error saving triage record:', err);
@@ -213,19 +140,28 @@ export const TriageWizard: React.FC = () => {
   };
 
   const stepsList = [
-    { id: 'identitas', label: '1. Data Pasien', shortLabel: '1. Pasien' },
-    { id: 'algoritma', label: '2. Algoritma TC-START', shortLabel: '2. Algoritma' },
-    { id: 'rujukan', label: '3. Hasil & Rujukan', shortLabel: '3. Rujukan' },
+    { id: 'asesmen', label: '1. Asesmen Awal EMS', shortLabel: '1. Asesmen' },
+    { id: 'algoritma', label: '2. Algoritme TC-START', shortLabel: '2. Triage' },
+    { id: 'tindak_lanjut', label: '3. Tindak Lanjut', shortLabel: '3. Hasil' },
   ];
 
   const currentStepIndex = stepsList.findIndex((s) => s.id === currentStep);
 
+  const algoSteps = [
+    { id: 1, label: '1. Berjalan' },
+    { id: 2, label: '2. Respirasi' },
+    { id: 3, label: '3. Frek. Napas' },
+    { id: 4, label: '4. Perfusi' },
+    { id: 5, label: '5. Status Mental' },
+    { id: 6, label: '6. Nyeri (FPS)' },
+  ];
+
   return (
     <div className="w-full max-w-3xl mx-auto pb-10 sm:pb-16">
-      {/* Top Header Card - Ultra-compact on mobile */}
+      {/* Top Header Card */}
       <div className="bg-gradient-to-r from-red-700 via-rose-700 to-red-800 text-white rounded-2xl sm:rounded-3xl p-3 sm:p-5 shadow-lg shadow-red-700/15 mb-3 sm:mb-6 relative overflow-hidden">
         <div className="absolute -right-6 -bottom-6 w-32 h-32 bg-white/10 rounded-full blur-2xl pointer-events-none" />
-        
+
         <div className="flex items-center justify-between gap-2.5 relative z-10">
           <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <img
@@ -237,7 +173,7 @@ export const TriageWizard: React.FC = () => {
               <div className="flex items-center gap-1.5">
                 <h1 className="text-sm sm:text-xl font-black tracking-tight leading-tight">TC-START</h1>
                 <span className="px-1.5 py-0.5 rounded-full bg-white/20 text-amber-200 text-[9px] sm:text-[10px] font-black uppercase tracking-wider">
-                  Mas Gono
+                  Transcultural START
                 </span>
               </div>
               <p className="text-[10px] sm:text-xs text-red-100 font-medium truncate">Siap • Tanggap • Selamat</p>
@@ -250,7 +186,7 @@ export const TriageWizard: React.FC = () => {
           </div>
         </div>
 
-        {/* Step Progress Bar - 3 Columns Grid (Never cut off or overflow on mobile) */}
+        {/* Step Progress Bar */}
         <div className="mt-2.5 sm:mt-4 pt-2 sm:pt-3 border-t border-white/20">
           <div className="grid grid-cols-3 gap-1 sm:gap-2 mb-1.5 text-xs font-semibold">
             {stepsList.map((step, idx) => (
@@ -258,16 +194,17 @@ export const TriageWizard: React.FC = () => {
                 key={step.id}
                 type="button"
                 onClick={() => {
-                  if (idx <= currentStepIndex || isIdentitasValid) {
+                  if (idx <= currentStepIndex || isAsesmenValid) {
                     setCurrentStep(step.id as any);
                   }
                 }}
-                className={`w-full py-1 sm:py-1.5 px-0.5 sm:px-2 rounded-lg transition text-center truncate ${currentStep === step.id
-                  ? 'bg-white text-red-700 font-black shadow-sm'
-                  : idx < currentStepIndex
-                    ? 'text-white/90 hover:bg-white/10'
-                    : 'text-white/40'
-                  }`}
+                className={`w-full py-1 sm:py-1.5 px-0.5 sm:px-2 rounded-lg transition text-center truncate ${
+                  currentStep === step.id
+                    ? 'bg-white text-red-700 font-black shadow-sm'
+                    : idx < currentStepIndex
+                      ? 'text-white/90 hover:bg-white/10'
+                      : 'text-white/40'
+                }`}
               >
                 <span className="sm:hidden text-[10.5px] font-bold">{step.shortLabel}</span>
                 <span className="hidden sm:inline">{step.label}</span>
@@ -286,53 +223,25 @@ export const TriageWizard: React.FC = () => {
       {/* Main Wizard Form Card */}
       <div className="bg-white rounded-2xl sm:rounded-3xl border border-slate-200/80 shadow-md sm:shadow-lg p-3.5 sm:p-8">
         {/* ============================================================ */}
-        {/* STEP A: IDENTITAS & KONTEKS */}
+        {/* STEP 1: PENGAKTIFAN EMS / ASESMEN AWAL */}
         {/* ============================================================ */}
-        {currentStep === 'identitas' && (
+        {currentStep === 'asesmen' && (
           <div className="space-y-4 sm:space-y-6 animate-fadeIn">
             <div className="border-b border-slate-100 pb-2.5 sm:pb-4 flex items-center justify-between">
-              <h2 className="text-base sm:text-xl font-black text-slate-900 flex items-center gap-2">
-                <User className="w-4 h-4 sm:w-5 sm:h-5 text-red-600" /> Identitas Pasien
-              </h2>
+              <div>
+                <h2 className="text-base sm:text-xl font-black text-slate-900 flex items-center gap-2">
+                  <User className="w-4 h-4 sm:w-5 sm:h-5 text-red-600" /> Pengaktifan EMS / Asesmen Awal
+                </h2>
+                <p className="text-xs text-slate-500 mt-0.5">
+                  Identifikasi lokasi kejadian, jumlah korban, bahasa yang digunakan, dan jenis kelamin.
+                </p>
+              </div>
               <span className="text-[11px] font-bold text-slate-400 sm:hidden">Langkah 1/3</span>
             </div>
 
             <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 sm:gap-4">
-              {/* Nama Pasien */}
-              <div className="sm:col-span-2">
-                <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-                  Nama Pasien <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Ny. Siti Aminah (atau Mr. X jika tanpa identitas)"
-                  value={namaPasien}
-                  onChange={(e) => {
-                    setNamaPasien(e.target.value);
-                    if (identitasError) setIdentitasError('');
-                  }}
-                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
-                />
-              </div>
-
-              {/* Nama Petugas / Responder */}
-              <div>
-                <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-                  Nama Responder / Petugas <span className="text-red-500">*</span>
-                </label>
-                <input
-                  type="text"
-                  required
-                  placeholder="Contoh: Mas Gono - Emergency Responder"
-                  value={namaPetugas}
-                  onChange={(e) => setNamaPetugas(e.target.value)}
-                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
-                />
-              </div>
-
               {/* Lokasi Kejadian */}
-              <div>
+              <div className="sm:col-span-2">
                 <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
                   Lokasi Kejadian <span className="text-red-500">*</span>
                 </label>
@@ -344,7 +253,7 @@ export const TriageWizard: React.FC = () => {
                     value={lokasiKejadian}
                     onChange={(e) => {
                       setLokasiKejadian(e.target.value);
-                      if (identitasError) setIdentitasError('');
+                      if (asesmenError) setAsesmenError('');
                     }}
                     className="w-full px-3.5 py-2.5 pl-9 sm:px-4 sm:py-3 sm:pl-10 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
                   />
@@ -352,178 +261,151 @@ export const TriageWizard: React.FC = () => {
                 </div>
               </div>
 
-              {/* Waktu Kejadian */}
+              {/* Jumlah Korban */}
               <div>
                 <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-                  Tanggal Kejadian <span className="text-red-500">*</span>
+                  Jumlah Korban <span className="text-red-500">*</span>
+                </label>
+                <div className="relative">
+                  <input
+                    type="number"
+                    min={1}
+                    required
+                    value={jumlahKorban}
+                    onChange={(e) => {
+                      const val = parseInt(e.target.value, 10);
+                      setJumlahKorban(Number.isNaN(val) ? 1 : Math.max(1, val));
+                      if (asesmenError) setAsesmenError('');
+                    }}
+                    className="w-full px-3.5 py-2.5 pl-9 sm:px-4 sm:py-3 sm:pl-10 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-bold outline-none"
+                  />
+                  <Users className="w-4 h-4 text-slate-400 absolute left-3 top-3 sm:left-3.5 sm:top-3.5" />
+                </div>
+              </div>
+
+              {/* Nama Korban (Opsional untuk pencatatan riwayat) */}
+              <div>
+                <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
+                  Identitas / Nama Korban <span className="text-slate-400 font-normal">(Opsional)</span>
                 </label>
                 <input
-                  type="datetime-local"
-                  required
-                  value={waktuKejadian}
-                  onChange={(e) => handleWaktuChange(e.target.value)}
+                  type="text"
+                  placeholder="Contoh: Ny. Siti / Korban #1"
+                  value={namaPasien}
+                  onChange={(e) => setNamaPasien(e.target.value)}
                   className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none"
                 />
               </div>
 
-              {/* Sesi Waktu */}
+              {/* Bahasa yang Digunakan (Transcultural) */}
               <div>
                 <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-                  Waktu Kejadian
-                </label>
-                <select
-                  value={waktuKategori}
-                  onChange={(e) => setWaktuKategori(e.target.value as KategoriWaktu)}
-                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none bg-white capitalize"
-                >
-                  <option value="pagi">Pagi (05:00 - 11:00)</option>
-                  <option value="siang">Siang (11:00 - 15:00)</option>
-                  <option value="malam">Malam (15:00 - 21:00)</option>
-                  <option value="dini_hari">Dini Hari (21:00 - 05:00)</option>
-                </select>
-              </div>
-
-              {/* Bahasa Pasien */}
-              <div>
-                <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-                  Bahasa Utama Pasien
+                  Bahasa yang Digunakan <span className="text-red-500">*</span>
                 </label>
                 <select
                   value={bahasa}
                   onChange={(e) => setBahasa(e.target.value as BahasaPasien)}
-                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none bg-white capitalize"
+                  className="w-full px-3.5 py-2.5 sm:px-4 sm:py-3 rounded-xl sm:rounded-2xl border border-slate-300 focus:border-red-500 focus:ring-4 focus:ring-red-100 transition text-xs sm:text-sm font-medium outline-none bg-white"
                 >
                   <option value="indonesia">Bahasa Indonesia</option>
                   <option value="jawa">Bahasa Jawa</option>
                   <option value="madura">Bahasa Madura</option>
                   <option value="sunda">Bahasa Sunda</option>
                   <option value="inggris">Bahasa Inggris / Asing</option>
-                  <option value="inggris">Lainnya</option>
+                  <option value="lainnya">Lainnya</option>
                 </select>
               </div>
 
-              {/* Jenis Kelamin */}
+              {/* Jenis Kelamin (Transcultural) */}
               <div>
                 <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-                  Jenis Kelamin Pasien
+                  Jenis Kelamin <span className="text-red-500">*</span>
                 </label>
                 <div className="grid grid-cols-2 gap-2">
                   <button
                     type="button"
                     onClick={() => setJenisKelamin('laki-laki')}
-                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${jenisKelamin === 'laki-laki'
-                      ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
+                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${
+                      jenisKelamin === 'laki-laki'
+                        ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
+                        : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                    }`}
                   >
                     Laki-laki
                   </button>
                   <button
                     type="button"
                     onClick={() => setJenisKelamin('perempuan')}
-                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${jenisKelamin === 'perempuan'
-                      ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
+                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 ${
+                      jenisKelamin === 'perempuan'
+                        ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
+                        : 'border-slate-200 hover:bg-slate-50 text-slate-700'
+                    }`}
                   >
                     Perempuan
                   </button>
                 </div>
               </div>
-
-              {/* Keadaan Khusus */}
-              <div className="sm:col-span-2">
-                <label className="block text-xs sm:text-sm font-bold text-slate-700 mb-1">
-                  Keadaan Khusus Pasien
-                </label>
-                <div className="grid grid-cols-2 gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setKeadaanKhusus('tidak_ada')}
-                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition ${keadaanKhusus === 'tidak_ada'
-                      ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
-                  >
-                    Tidak Ada / Umum
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setKeadaanKhusus('difabel')}
-                    className={`py-2.5 px-3 sm:py-3 sm:px-4 rounded-xl sm:rounded-2xl border text-xs sm:text-sm font-bold transition ${keadaanKhusus === 'difabel'
-                      ? 'border-red-600 bg-red-50 text-red-700 ring-2 ring-red-500'
-                      : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                      }`}
-                  >
-                    Difabel / Khusus
-                  </button>
-                </div>
-              </div>
             </div>
 
-            {/* Error Message */}
-            {identitasError && (
-              <div className="p-3 sm:p-4 bg-red-50 border border-red-200 rounded-xl sm:rounded-2xl flex items-center gap-2 text-xs sm:text-sm text-red-700 font-bold animate-shake">
+            <div className="p-3 bg-blue-50 border border-blue-200 rounded-xl text-xs text-blue-900 font-medium">
+              <strong>Asesmen Awal Transcultural:</strong> Bahasa yang digunakan dan jenis kelamin merupakan bagian dari asesmen awal transcultural sebelum memulai triage.
+            </div>
+
+            {asesmenError && (
+              <div className="p-3 sm:p-4 bg-red-50 border border-red-200 rounded-xl sm:rounded-2xl flex items-center gap-2 text-xs sm:text-sm text-red-700 font-bold">
                 <AlertCircle className="w-4 h-4 text-red-600 flex-shrink-0" />
-                {identitasError}
+                {asesmenError}
               </div>
             )}
 
-            {/* Next Action Button */}
             <div className="pt-2 sm:pt-4 border-t border-slate-100 flex justify-end">
               <button
                 type="button"
-                onClick={handleNextFromIdentitas}
+                onClick={handleNextFromAsesmen}
                 className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 sm:px-8 sm:py-3.5 rounded-xl sm:rounded-2xl font-black text-white bg-red-600 hover:bg-red-700 active:scale-95 shadow-lg shadow-red-500/25 transition text-sm sm:text-base"
               >
-                Mulai Alur Algoritma START <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
+                Mulai Triage (START) <ChevronRight className="w-4 h-4 sm:w-5 sm:h-5" />
               </button>
             </div>
           </div>
         )}
 
         {/* ============================================================ */}
-        {/* STEP B: ALUR ALGORITMA START (BERCABANG) */}
+        {/* STEP 2: ALGORITME TC-START */}
         {/* ============================================================ */}
         {currentStep === 'algoritma' && (
           <div className="space-y-6 animate-fadeIn">
-            {/* Algorithm Sub-step Navigation Tracker */}
+            {/* Algorithm Sub-step Tracker */}
             <div className="flex items-center gap-1.5 overflow-x-auto pb-1 text-xs font-bold text-slate-500">
-              <span className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${algoSubStep === 1 ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}>
-                1. Mobilisasi
-              </span>
-              <span>&rarr;</span>
-              <span className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${algoSubStep === 2 ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}>
-                2. Pernapasan
-              </span>
-              <span>&rarr;</span>
-              <span className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${algoSubStep === 3 ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}>
-                3. Perfusi
-              </span>
-              <span>&rarr;</span>
-              <span className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${algoSubStep === '3A' ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}>
-                3A. Respon Nyeri
-              </span>
-              <span>&rarr;</span>
-              <span className={`px-3 py-1.5 rounded-xl transition whitespace-nowrap ${algoSubStep === 4 ? 'bg-red-600 text-white shadow-sm' : 'bg-slate-100 text-slate-700'}`}>
-                4. Status Mental
-              </span>
+              {algoSteps.map((st, idx) => (
+                <React.Fragment key={st.id}>
+                  <span
+                    className={`px-2.5 py-1.5 rounded-xl transition whitespace-nowrap ${
+                      algoSubStep === st.id
+                        ? 'bg-red-600 text-white shadow-sm'
+                        : algoSubStep > st.id
+                          ? 'bg-emerald-50 text-emerald-700'
+                          : 'bg-slate-100 text-slate-600'
+                    }`}
+                  >
+                    {st.label}
+                  </span>
+                  {idx < algoSteps.length - 1 && <span>&rarr;</span>}
+                </React.Fragment>
+              ))}
             </div>
 
-            {/* Sub-step 1: Dapat Berjalan? */}
+            {/* SUB-STEP 1: PENILAIAN KEMAMPUAN BERJALAN */}
             {algoSubStep === 1 && (
               <div className="space-y-6">
                 <div className="p-4 bg-emerald-50 rounded-2xl border border-emerald-200">
                   <span className="text-xs uppercase font-black tracking-wider text-emerald-800">
-                    STEP 1 — KEMAMPUAN MOBILISASI
+                    LANGKAH 1 — PENILAIAN KEMAMPUAN BERJALAN
                   </span>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                    Apakah pasien mampu berjalan ke arah petugas?
+                    Apakah korban dapat berjalan? (Walking Wounded)
                   </h3>
-                  {/* <p className="text-sm text-emerald-900 mt-1 italic">
-                    Instruksi Lapangan: "Siapa yang dapat mendengar suara saya dan bisa berjalan, silakan berdiri dan
-                    berjalan ke arah saya."
-                  </p> */}
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -531,13 +413,23 @@ export const TriageWizard: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setDapatBerjalan(true);
+                      setBernapas(null);
+                      setBernapasSetelahAirway(null);
+                      setRespirasiLebih30(null);
+                      setPerfusiTerganggu(null);
+                      setTidakMampuIkutiPerintah(null);
+                      setSkorNyeri(null);
                     }}
-                    className={`p-5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 text-left transition flex items-center justify-between ${dapatBerjalan === true
-                      ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-500/10 ring-4 ring-emerald-100'
-                      : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
-                      }`}
+                    className={`p-5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 text-left transition flex items-center justify-between ${
+                      dapatBerjalan === true
+                        ? 'border-emerald-500 bg-emerald-50 shadow-lg shadow-emerald-500/10 ring-4 ring-emerald-100'
+                        : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/50'
+                    }`}
                   >
-                    <h4 className="text-base sm:text-lg font-black text-slate-900">YA, Mampu Berjalan</h4>
+                    <div>
+                      <h4 className="text-base sm:text-lg font-black text-slate-900">YA, Dapat Berjalan</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Walking Wounded &rarr; HIJAU (MINOR)</p>
+                    </div>
                     <span className="w-8 h-8 rounded-full bg-emerald-500 text-white flex items-center justify-center font-black flex-shrink-0">
                       ✓
                     </span>
@@ -549,12 +441,16 @@ export const TriageWizard: React.FC = () => {
                       setDapatBerjalan(false);
                       setAlgoSubStep(2);
                     }}
-                    className={`p-5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 text-left transition flex items-center justify-between ${dapatBerjalan === false
-                      ? 'border-red-500 bg-red-50 shadow-lg shadow-red-500/10 ring-4 ring-red-100'
-                      : 'border-slate-200 hover:border-red-300 hover:bg-red-50/50'
-                      }`}
+                    className={`p-5 sm:p-6 rounded-2xl sm:rounded-3xl border-2 text-left transition flex items-center justify-between ${
+                      dapatBerjalan === false
+                        ? 'border-red-500 bg-red-50 shadow-lg shadow-red-500/10 ring-4 ring-red-100'
+                        : 'border-slate-200 hover:border-red-300 hover:bg-red-50/50'
+                    }`}
                   >
-                    <h4 className="text-base sm:text-lg font-black text-slate-900">TIDAK Mampu Berjalan</h4>
+                    <div>
+                      <h4 className="text-base sm:text-lg font-black text-slate-900">TIDAK Dapat Berjalan</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Lanjut ke Penilaian Respirasi</p>
+                    </div>
                     <span className="w-8 h-8 rounded-full bg-red-500 text-white flex items-center justify-center font-black flex-shrink-0">
                       ✗
                     </span>
@@ -562,34 +458,44 @@ export const TriageWizard: React.FC = () => {
                 </div>
 
                 {dapatBerjalan === true && (
-                  <div className="p-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-4">
+                  <div className="p-4 rounded-2xl bg-emerald-50 border border-emerald-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                     <div className="flex items-center gap-3">
-                      <CheckCircle2 className="w-6 h-6 text-slate-700 flex-shrink-0" />
-                      <div className="text-xs sm:text-sm text-slate-800">
-                        Pasien mampu berjalan mandiri. Silakan lanjutkan ke tahap rujukan.
+                      <CheckCircle2 className="w-6 h-6 text-emerald-700 flex-shrink-0" />
+                      <div className="text-xs sm:text-sm text-emerald-950 font-medium">
+                        Kategori: <strong>HIJAU (MINOR)</strong>. Lanjutkan pemantauan dan penanganan sesuai kondisi.
                       </div>
                     </div>
                     <button
                       type="button"
-                      onClick={() => setCurrentStep('rujukan')}
+                      onClick={() => setCurrentStep('tindak_lanjut')}
                       className="px-5 py-2.5 rounded-xl font-black text-white bg-slate-900 hover:bg-slate-800 shadow-md text-xs sm:text-sm whitespace-nowrap"
                     >
-                      Lanjut ke Rujukan &rarr;
+                      Lanjut ke Tindak Lanjut &rarr;
                     </button>
                   </div>
                 )}
+
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setCurrentStep('asesmen')}
+                    className="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-slate-900"
+                  >
+                    <ChevronLeft className="w-4 h-4" /> Kembali ke Asesmen Awal
+                  </button>
+                </div>
               </div>
             )}
 
-            {/* Sub-step 2: Pernapasan & Laju RR */}
+            {/* SUB-STEP 2: PENILAIAN RESPIRASI */}
             {algoSubStep === 2 && (
               <div className="space-y-6">
                 <div className="p-4 bg-red-50 rounded-2xl border border-red-200">
                   <span className="text-xs uppercase font-black tracking-wider text-red-800">
-                    STEP 2 — PEMERIKSAAN PERNAPASAN (AIRWAY & BREATHING)
+                    LANGKAH 2 — PENILAIAN RESPIRASI
                   </span>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                    Apakah pasien bernapas ?
+                    Apakah terdapat respirasi?
                   </h3>
                 </div>
 
@@ -599,13 +505,18 @@ export const TriageWizard: React.FC = () => {
                     onClick={() => {
                       setBernapas(true);
                       setBernapasSetelahAirway(null);
+                      setAlgoSubStep(3);
                     }}
-                    className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between ${bernapas === true
-                      ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-sm'
-                      : 'border-slate-200 hover:bg-slate-50'
-                      }`}
+                    className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      bernapas === true
+                        ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
                   >
-                    <span className="text-base font-black text-slate-900 block">YA, Pasien Bernapas</span>
+                    <div>
+                      <span className="text-base font-black text-slate-900 block">YA, Bernapas</span>
+                      <span className="text-xs text-slate-500">Lanjut ke Frekuensi Respirasi</span>
+                    </div>
                     <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-xs flex-shrink-0">
                       ✓
                     </span>
@@ -615,58 +526,63 @@ export const TriageWizard: React.FC = () => {
                     type="button"
                     onClick={() => {
                       setBernapas(false);
+                      setRespirasiLebih30(null);
+                      setPerfusiTerganggu(null);
+                      setTidakMampuIkutiPerintah(null);
+                      setSkorNyeri(null);
                     }}
-                    className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between ${bernapas === false
-                      ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-sm'
-                      : 'border-slate-200 hover:bg-slate-50'
-                      }`}
+                    className={`p-5 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      bernapas === false
+                        ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
                   >
-                    <span className="text-base font-black text-slate-900 block">TIDAK Bernapas (Apnea)</span>
+                    <div>
+                      <span className="text-base font-black text-slate-900 block">TIDAK Ada Respirasi</span>
+                      <span className="text-xs text-slate-500">Lakukan head tilt / open airway</span>
+                    </div>
                     <span className="w-7 h-7 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-black text-xs flex-shrink-0">
                       ✗
                     </span>
                   </button>
                 </div>
 
-                {/* Percabangan jika TIDAK bernapas: Airway Maneuver */}
                 {bernapas === false && (
                   <div className="p-5 bg-slate-900 text-white rounded-2xl space-y-4">
                     <div>
                       <span className="text-xs uppercase font-bold tracking-wider text-red-400">
-                        TINDAKAN: BUKA JALAN NAPAS (HEAD TILT - CHIN LIFT / JAW THRUST)
+                        TINDAKAN: HEAD TILT / OPEN AIRWAY (PEMBUKAAN JALAN NAPAS)
                       </span>
                       <h4 className="text-base font-bold text-white mt-1">
-                        Setelah jalan napas dibuka/dibersihkan, apakah pasien mulai bernapas?
+                        Evaluasi kembali setelah pembukaan jalan napas:
                       </h4>
                     </div>
 
                     <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                       <button
                         type="button"
-                        onClick={() => {
-                          setBernapasSetelahAirway(true);
-                        }}
-                        className={`p-4 rounded-xl border text-left transition ${bernapasSetelahAirway === true
-                          ? 'border-red-400 bg-red-600/30 text-white ring-2 ring-red-400'
-                          : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
-                          }`}
+                        onClick={() => setBernapasSetelahAirway(true)}
+                        className={`p-4 rounded-xl border text-left transition ${
+                          bernapasSetelahAirway === true
+                            ? 'border-red-400 bg-red-600/30 text-white ring-2 ring-red-400'
+                            : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }`}
                       >
-                        <span className="font-bold text-sm block">YA, Bernapas Kembali</span>
-                        {/* <span className="text-xs opacity-80">Kategori: 🔴 MERAH / IMMEDIATE (Prioritas 1)</span> */}
+                        <span className="font-bold text-sm block">Bernapas setelah pembukaan jalan napas</span>
+                        <span className="text-xs text-red-300 mt-0.5 block">MERAH (IMMEDIATE)</span>
                       </button>
 
                       <button
                         type="button"
-                        onClick={() => {
-                          setBernapasSetelahAirway(false);
-                        }}
-                        className={`p-4 rounded-xl border text-left transition ${bernapasSetelahAirway === false
-                          ? 'border-slate-400 bg-slate-700 text-white ring-2 ring-slate-400'
-                          : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
-                          }`}
+                        onClick={() => setBernapasSetelahAirway(false)}
+                        className={`p-4 rounded-xl border text-left transition ${
+                          bernapasSetelahAirway === false
+                            ? 'border-slate-400 bg-slate-700 text-white ring-2 ring-slate-400'
+                            : 'border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700'
+                        }`}
                       >
-                        <span className="font-bold text-sm block">TETAP TIDAK Bernapas</span>
-                        {/* <span className="text-xs opacity-80">Kategori: ⚫ HITAM / EXPECTANT (Prioritas 4)</span> */}
+                        <span className="font-bold text-sm block">Tetap tidak bernapas</span>
+                        <span className="text-xs text-slate-300 mt-0.5 block">HITAM (DECEASED)</span>
                       </button>
                     </div>
 
@@ -674,289 +590,98 @@ export const TriageWizard: React.FC = () => {
                       <div className="pt-3 border-t border-slate-800 flex justify-end">
                         <button
                           type="button"
-                          onClick={() => setCurrentStep('rujukan')}
+                          onClick={() => setCurrentStep('tindak_lanjut')}
                           className="px-6 py-2.5 rounded-xl font-bold bg-white text-slate-900 hover:bg-slate-100 text-sm"
                         >
-                          Lanjut ke Hasil & Rujukan &rarr;
+                          Lanjut ke Tindak Lanjut &rarr;
                         </button>
                       </div>
                     )}
                   </div>
                 )}
 
-                {/* Jika YA bernapas: Penghitungan RR (Laju Pernapasan) */}
-                {bernapas === true && (
-                  <div className="p-5 bg-slate-50 rounded-2xl border border-slate-200 space-y-4">
-                    <div className="flex items-center justify-between">
-                      <div>
-                        <span className="text-xs font-bold text-slate-500 uppercase">
-                          Penilaian Frekuensi Pernapasan (RR)
-                        </span>
-                        <h4 className="text-base font-bold text-slate-900">
-                          Berapa laju pernapasan per menit (x/menit)?
-                        </h4>
-                      </div>
-                      {/* <div className="text-right">
-                        <span
-                          className={`text-sm font-black px-3 py-1 rounded-full ${frekuensiPernafasan > 30 ? 'bg-red-100 text-red-700' : 'bg-emerald-100 text-emerald-700'
-                            }`}
-                        >
-                          {frekuensiPernafasan} x/menit ({frekuensiPernafasan > 30 ? '> 30x/m (Merah)' : '≤ 30x/m (Stabil)'})
-                        </span>
-                      </div> */}
-                    </div>
-
-                    {/* Interactive 15-second Timer Widget */}
-                    {/* <div className="p-4 bg-white rounded-xl border border-slate-200 shadow-sm flex flex-col sm:flex-row items-center justify-between gap-4">
-                      <div className="flex items-center gap-3">
-                        <div
-                          className={`w-12 h-12 rounded-2xl flex items-center justify-center font-black text-lg ${timerRunning
-                            ? 'bg-red-600 text-white animate-pulse'
-                            : timerSeconds === 0
-                              ? 'bg-emerald-600 text-white'
-                              : 'bg-slate-100 text-slate-700'
-                            }`}
-                        >
-                          {timerSeconds}s
-                        </div>
-                        <div>
-                          <div className="text-xs font-bold text-slate-700">Helper Timer 10 Detik</div>
-                          <div className="text-xs text-slate-500">
-                            {timerRunning
-                              ? 'Tap tombol di samping setiap pasien menarik napas!'
-                              : timerSeconds === 0
-                                ? `Selesai! Terhitung ${tapBreaths} tarikan napas = ~${tapBreaths * 6} x/m`
-                                : 'Hitung napas 10 detik lalu kalikan 6'}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-2 w-full sm:w-auto">
-                        {!timerRunning ? (
-                          <button
-                            type="button"
-                            onClick={startTimer}
-                            className="flex-1 sm:flex-initial inline-flex items-center justify-center gap-1.5 px-4 py-2 rounded-xl text-xs font-bold bg-slate-900 text-white hover:bg-slate-800"
-                          >
-                            <Play className="w-3.5 h-3.5" /> Mulai 10s
-                          </button>
-                        ) : (
-                          <button
-                            type="button"
-                            onClick={handleTapBreath}
-                            className="flex-1 sm:flex-initial px-5 py-2.5 rounded-xl text-sm font-black bg-red-600 text-white hover:bg-red-700 active:scale-95 shadow-md shadow-red-500/20"
-                          >
-                            TAP NAPAS ({tapBreaths})
-                          </button>
-                        )}
-                        <button
-                          type="button"
-                          onClick={resetTimer}
-                          className="p-2 rounded-xl text-slate-500 hover:bg-slate-100"
-                          title="Reset Timer"
-                        >
-                          <RotateCcw className="w-4 h-4" />
-                        </button>
-                      </div>
-                    </div> */}
-
-                    {/* Manual RR Input Slider & Quick Buckets */}
-                    <div className="space-y-3">
-                      {/* <div className="flex items-center gap-3">
-                        <input
-                          type="range"
-                          min="0"
-                          max="60"
-                          value={frekuensiPernafasan}
-                          onChange={(e) => {
-                            const val = parseInt(e.target.value, 10);
-                            setFrekuensiPernafasan(val);
-                            setRrKategori(val > 30 ? '>30' : '<=30');
-                          }}
-                          className="w-full h-2 bg-slate-200 rounded-lg appearance-none cursor-pointer accent-red-600"
-                        />
-                        <input
-                          type="number"
-                          min="0"
-                          max="80"
-                          value={frekuensiPernafasan}
-                          onChange={(e) => {
-                            const val = parseInt(e.target.value, 10) || 0;
-                            setFrekuensiPernafasan(val);
-                            setRrKategori(val > 30 ? '>30' : '<=30');
-                          }}
-                          className="w-20 px-3 py-1.5 rounded-xl border border-slate-300 font-bold text-center text-sm"
-                        />
-                      </div> */}
-
-                      <div className="grid grid-cols-2 gap-2">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFrekuensiPernafasan(20);
-                            setRrKategori('<=30');
-                            setAlgoSubStep(3);
-                          }}
-                          className={`py-3 px-4 rounded-xl border text-sm font-bold transition text-center ${rrKategori === '<=30' && frekuensiPernafasan <= 30
-                            ? 'border-emerald-500 bg-emerald-50 text-emerald-800 ring-2 ring-emerald-200'
-                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                            }`}
-                        >
-                          <span className="block font-black">RR ≤ 30x / menit</span>
-                        </button>
-
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setFrekuensiPernafasan(36);
-                            setRrKategori('>30');
-                          }}
-                          className={`py-3 px-4 rounded-xl border text-sm font-bold transition text-center ${rrKategori === '>30' || frekuensiPernafasan > 30
-                            ? 'border-red-500 bg-red-50 text-red-800 ring-2 ring-red-200'
-                            : 'border-slate-200 hover:bg-slate-50 text-slate-700'
-                            }`}
-                        >
-                          <span className="block font-black">RR &gt; 30x / menit (Takipnea)</span>
-                        </button>
-                      </div>
-
-                      {frekuensiPernafasan > 30 && (
-                      <div className="p-4 bg-slate-100 rounded-xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between">
-                        <span>
-                          <strong>Catatan Klinis:</strong> Laju napas &gt; 30x/menit (Takipnea).
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setCurrentStep('rujukan')}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800"
-                        >
-                          Lanjut ke Rujukan &rarr;
-                        </button>
-                      </div>
-                    )}
-                    </div>
-                  </div>
-                )}
-
-                {/* Substep navigation buttons */}
                 <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                   <button
                     type="button"
                     onClick={() => setAlgoSubStep(1)}
                     className="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-slate-900"
                   >
-                    <ChevronLeft className="w-4 h-4" /> Kembali ke Step 1
+                    <ChevronLeft className="w-4 h-4" /> Kembali ke Langkah 1
                   </button>
-
-                  {bernapas === true && frekuensiPernafasan <= 30 && (
-                    <button
-                      type="button"
-                      onClick={() => setAlgoSubStep(3)}
-                      className="inline-flex items-center gap-2 px-6 py-2.5 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 text-sm"
-                    >
-                      Lanjut ke Step 3: Perfusi <ChevronRight className="w-4 h-4" />
-                    </button>
-                  )}
                 </div>
               </div>
             )}
 
-            {/* Sub-step 3: Perfusi (Nadi Radial & CRT) */}
+            {/* SUB-STEP 3: PENILAIAN FREKUENSI RESPIRASI */}
             {algoSubStep === 3 && (
               <div className="space-y-6">
-                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200">
-                  <span className="text-xs uppercase font-black tracking-wider text-amber-800">
-                    STEP 3 — PERFUSI (NADI RADIAL)
+                <div className="p-4 bg-red-50 rounded-2xl border border-red-200">
+                  <span className="text-xs uppercase font-black tracking-wider text-red-800">
+                    LANGKAH 3 — PENILAIAN FREKUENSI RESPIRASI
                   </span>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                    Nilai nadi radial atau kapiler refill &gt; 2 detik?
+                    Apakah respirasi &gt; 30 kali/menit?
                   </h3>
-                  <p className="text-xs sm:text-sm text-amber-900 mt-1">
-                    Periksa keterabaan frekuensi nadi pergelangan tangan (radial) dan CRT bantalan kuku.
-                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Pilihan 1: Adekuat -> Lanjut ke 3A */}
                   <button
                     type="button"
                     onClick={() => {
-                      setNadiRadialTeraba(true);
-                      setCrt('<=2s');
-                      setAlgoSubStep('3A');
+                      setRespirasiLebih30(true);
+                      setPerfusiTerganggu(null);
+                      setTidakMampuIkutiPerintah(null);
+                      setSkorNyeri(null);
                     }}
-                    className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
-                      nadiRadialTeraba === true && crt === '<=2s'
-                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
-                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                    className={`p-5 sm:p-6 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      respirasiLebih30 === true
+                        ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-black">
-                        ✓
-                      </span>
+                    <div>
+                      <span className="text-base font-black text-slate-900 block">YA (&gt; 30 kali/menit)</span>
+                      <span className="text-xs text-red-700 font-semibold">MERAH (IMMEDIATE)</span>
                     </div>
-                    <div className="mt-3">
-                      <h4 className="text-lg font-black text-slate-900">ADEKUAT</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">Nadi radial teraba & CRT ≤ 2 detik</p>
-                    </div>
+                    <span className="w-7 h-7 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-black text-xs flex-shrink-0">
+                      !
+                    </span>
                   </button>
 
-                  {/* Pilihan 2: Tidak Adekuat */}
                   <button
                     type="button"
                     onClick={() => {
-                      setNadiRadialTeraba(false);
-                      setCrt('>2s');
+                      setRespirasiLebih30(false);
+                      setAlgoSubStep(4);
                     }}
-                    className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
-                      nadiRadialTeraba === false || crt === '>2s'
-                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
-                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                    className={`p-5 sm:p-6 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      respirasiLebih30 === false
+                        ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <span className="w-8 h-8 rounded-full bg-slate-800 text-white flex items-center justify-center font-black">
-                        ✗
-                      </span>
+                    <div>
+                      <span className="text-base font-black text-slate-900 block">TIDAK (≤ 30 kali/menit)</span>
+                      <span className="text-xs text-slate-500">Lanjut ke Penilaian Perfusi</span>
                     </div>
-                    <div className="mt-3">
-                      <h4 className="text-lg font-black text-slate-900">TIDAK ADEKUAT</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">Nadi tidak teraba atau CRT &gt; 2 detik</p>
-                    </div>
+                    <span className="w-7 h-7 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-black text-xs flex-shrink-0">
+                      ✓
+                    </span>
                   </button>
                 </div>
 
-                {/* Outcome indicator */}
-                {nadiRadialTeraba !== null && (
-                  <div>
-                    {nadiRadialTeraba === false || crt === '>2s' ? (
-                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
-                        <span>
-                          <strong>Perfusi TIDAK Adekuat:</strong> Nadi tidak teraba atau CRT &gt; 2 detik (Syok / Hipovolemia).
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setCurrentStep('rujukan')}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
-                        >
-                          Lanjut ke Rujukan &rarr;
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
-                        <span>
-                          <strong>Perfusi Adekuat:</strong> Nadi teraba dan CRT ≤ 2 detik. Lanjut ke Sub-step 3A (Respon Nyeri).
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setAlgoSubStep('3A')}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
-                        >
-                          Lanjut ke Step 3A &rarr;
-                        </button>
-                      </div>
-                    )}
+                {respirasiLebih30 === true && (
+                  <div className="p-4 bg-red-50 rounded-2xl border border-red-200 text-xs sm:text-sm text-red-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span>
+                      <strong>Respirasi &gt; 30 kali/menit:</strong> Kategorikan sebagai <strong>MERAH (IMMEDIATE)</strong>.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep('tindak_lanjut')}
+                      className="px-5 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs sm:text-sm whitespace-nowrap hover:bg-slate-800"
+                    >
+                      Lanjut ke Tindak Lanjut &rarr;
+                    </button>
                   </div>
                 )}
 
@@ -966,134 +691,89 @@ export const TriageWizard: React.FC = () => {
                     onClick={() => setAlgoSubStep(2)}
                     className="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-slate-900"
                   >
-                    <ChevronLeft className="w-4 h-4" /> Kembali ke Step 2
+                    <ChevronLeft className="w-4 h-4" /> Kembali ke Langkah 2
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Sub-step 3A: Respon Nyeri (Skala Nyeri Numerik 0-10) */}
-            {algoSubStep === '3A' && (
+            {/* SUB-STEP 4: PENILAIAN PERFUSI */}
+            {algoSubStep === 4 && (
               <div className="space-y-6">
                 <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200">
                   <span className="text-xs uppercase font-black tracking-wider text-amber-800">
-                    STEP 3A — RESPON NYERI (SKALA NYERI NUMERIK 0–10)
+                    LANGKAH 4 — PENILAIAN PERFUSI
                   </span>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                    Nilai respon & derajat nyeri pasien
+                    Apakah terdapat gangguan perfusi?
                   </h3>
-                  <p className="text-xs sm:text-sm text-amber-900 mt-1">
-                    Nilai nyeri sesuai cara pasien mengekspresikan (verbal / nonverbal).
-                  </p>
+                  <ul className="text-xs sm:text-sm text-amber-950 mt-2 space-y-1 list-disc list-inside font-medium">
+                    <li>Perfusi kapiler &gt; 2 detik</li>
+                    <li>Nadi &lt; 60 atau &gt; 100 kali/menit</li>
+                  </ul>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* Pilihan 1: Skala 9-10 */}
-                  <button
-                    type="button"
-                    onClick={() => setSkorNyeri(10)}
-                    className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
-                      skorNyeri !== null && skorNyeri >= 9
-                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
-                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
-                    }`}
-                  >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-2 text-3xl">
-                        <span>😣</span>
-                        <span>😭</span>
-                      </div>
-                    </div>
-                    <div className="mt-3">
-                      <h4 className="text-lg font-black text-slate-900">SKALA 9 – 10</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">Nyeri berat / ekstrem</p>
-                    </div>
-                  </button>
-
-                  {/* Pilihan 2: Skala 1-8 */}
                   <button
                     type="button"
                     onClick={() => {
-                      setSkorNyeri((prev) => (prev !== null && prev < 9 ? prev : 4));
-                      setAlgoSubStep(4);
+                      setPerfusiTerganggu(true);
+                      setTidakMampuIkutiPerintah(null);
+                      setSkorNyeri(null);
                     }}
-                    className={`p-6 rounded-3xl border-2 text-left transition flex flex-col justify-between ${
-                      skorNyeri !== null && skorNyeri < 9
-                        ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100 shadow-md'
-                        : 'border-slate-200 hover:border-slate-300 hover:bg-slate-50'
+                    className={`p-5 sm:p-6 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      perfusiTerganggu === true
+                        ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
                     }`}
                   >
-                    <div className="flex items-center justify-between">
-                      <div className="flex items-center gap-1.5 text-3xl">
-                        <span>😀</span>
-                        <span>🙂</span>
-                        <span>😐</span>
-                        <span>🙁</span>
-                      </div>
+                    <div>
+                      <h4 className="text-base sm:text-lg font-black text-slate-900">YA, Ada Indikator</h4>
+                      <p className="text-xs text-red-700 font-semibold mt-0.5">
+                        CRT &gt; 2 detik atau Nadi &lt; 60 / &gt; 100 &rarr; MERAH
+                      </p>
                     </div>
-                    <div className="mt-3">
-                      <h4 className="text-lg font-black text-slate-900">SKALA 1 – 8</h4>
-                      <p className="text-xs text-slate-500 mt-0.5">Nyeri ringan hingga sedang</p>
+                    <span className="w-8 h-8 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-black flex-shrink-0">
+                      !
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPerfusiTerganggu(false);
+                      setAlgoSubStep(5);
+                    }}
+                    className={`p-5 sm:p-6 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      perfusiTerganggu === false
+                        ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div>
+                      <h4 className="text-base sm:text-lg font-black text-slate-900">TIDAK (Normal)</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">
+                        Lanjut ke Penilaian Status Mental
+                      </p>
                     </div>
+                    <span className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-black flex-shrink-0">
+                      ✓
+                    </span>
                   </button>
                 </div>
 
-                {/* Quick 0-10 Selector Helper */}
-                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
-                  <div className="flex items-center justify-between">
-                    <span className="text-xs font-bold text-slate-700">Pilih Nilai Skala Spesifik (0 - 10):</span>
-                    <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-lg bg-white border border-slate-200">
-                      Skor Terpilih: {skorNyeri !== null ? `${skorNyeri} / 10` : 'Belum Dipilih'}
+                {perfusiTerganggu === true && (
+                  <div className="p-4 bg-red-50 rounded-2xl border border-red-200 text-xs sm:text-sm text-red-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span>
+                      <strong>Gangguan Perfusi:</strong> Kategorikan sebagai <strong>MERAH (IMMEDIATE)</strong>.
                     </span>
-                  </div>
-                  <div className="grid grid-cols-6 sm:grid-cols-11 gap-1.5">
-                    {[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((num) => (
-                      <button
-                        key={num}
-                        type="button"
-                        onClick={() => setSkorNyeri(num)}
-                        className={`py-2 rounded-xl text-xs sm:text-sm font-black transition ${
-                          skorNyeri === num
-                            ? 'bg-slate-900 text-white shadow-md ring-2 ring-slate-400'
-                            : 'bg-white border border-slate-200 hover:bg-slate-100 text-slate-700'
-                        }`}
-                      >
-                        {num}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                {/* Outcome indicator */}
-                {skorNyeri !== null && (
-                  <div>
-                    {skorNyeri >= 9 ? (
-                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
-                        <span>
-                          <strong>Skala 9–10 (Nyeri Ekstrem):</strong> Respon nyeri sangat berat dilaporkan.
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setCurrentStep('rujukan')}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
-                        >
-                          Lanjut ke Rujukan &rarr;
-                        </button>
-                      </div>
-                    ) : (
-                      <div className="p-4 bg-slate-100 rounded-2xl border border-slate-200 text-xs sm:text-sm text-slate-800 flex items-center justify-between gap-3">
-                        <span>
-                          <strong>Skala 1–8:</strong> Respon nyeri dapat ditoleransi. Lanjut ke Step 4 (Status Mental).
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() => setAlgoSubStep(4)}
-                          className="px-4 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs whitespace-nowrap hover:bg-slate-800 active:scale-95 shadow-md"
-                        >
-                          Lanjut ke Step 4 &rarr;
-                        </button>
-                      </div>
-                    )}
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep('tindak_lanjut')}
+                      className="px-5 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs sm:text-sm whitespace-nowrap hover:bg-slate-800"
+                    >
+                      Lanjut ke Tindak Lanjut &rarr;
+                    </button>
                   </div>
                 )}
 
@@ -1103,121 +783,212 @@ export const TriageWizard: React.FC = () => {
                     onClick={() => setAlgoSubStep(3)}
                     className="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-slate-900"
                   >
-                    <ChevronLeft className="w-4 h-4" /> Kembali ke Step 3 (Perfusi)
+                    <ChevronLeft className="w-4 h-4" /> Kembali ke Langkah 3
                   </button>
                 </div>
               </div>
             )}
 
-            {/* Sub-step 4: Status Mental (GCS / AVPU) */}
-            {algoSubStep === 4 && (
+            {/* SUB-STEP 5: PENILAIAN STATUS MENTAL */}
+            {algoSubStep === 5 && (
               <div className="space-y-6">
                 <div className="p-4 bg-blue-50 rounded-2xl border border-blue-200">
                   <span className="text-xs uppercase font-black tracking-wider text-blue-800">
-                    STEP 4 — STATUS MENTAL (GCS)
+                    LANGKAH 5 — PENILAIAN STATUS MENTAL
                   </span>
                   <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
-                    Dapat mengikuti perintah sederhana? (A, V, P, U)
+                    Apakah korban tidak mampu mengikuti perintah sederhana?
                   </h3>
-                  <p className="text-xs sm:text-sm text-blue-900 mt-1">
-                    Instruksi: "Buka mata Anda", "Pegang tangan saya", atau "Sebutkan nama Anda".
-                  </p>
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                  {/* YA */}
-                  <div className="space-y-3">
-                    <span className="text-xs font-bold text-slate-500 uppercase">
-                      PILIHAN: YA (MAMPU IKUTI PERINTAH)
-                    </span>
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setStatusMentalAvpu('A')}
-                        className={`w-full p-4 rounded-2xl border-2 text-left transition ${
-                          statusMentalAvpu === 'A'
-                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
-                            : 'border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-extrabold text-sm text-slate-900">A — Alert (Sadar Penuh)</span>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setStatusMentalAvpu('V')}
-                        className={`w-full p-4 rounded-2xl border-2 text-left transition ${
-                          statusMentalAvpu === 'V'
-                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
-                            : 'border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-extrabold text-sm text-slate-900">V — Verbal (Respons Suara)</span>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* TIDAK */}
-                  <div className="space-y-3">
-                    <span className="text-xs font-bold text-slate-500 uppercase">
-                      PILIHAN: TIDAK (TIDAK MAMPU IKUTI PERINTAH)
-                    </span>
-                    <div className="space-y-2.5">
-                      <button
-                        type="button"
-                        onClick={() => setStatusMentalAvpu('P')}
-                        className={`w-full p-4 rounded-2xl border-2 text-left transition ${
-                          statusMentalAvpu === 'P'
-                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
-                            : 'border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-extrabold text-sm text-slate-900">P — Pain (Hanya Respons Nyeri)</span>
-                        </div>
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() => setStatusMentalAvpu('U')}
-                        className={`w-full p-4 rounded-2xl border-2 text-left transition ${
-                          statusMentalAvpu === 'U'
-                            ? 'border-slate-800 bg-slate-50 ring-4 ring-slate-100'
-                            : 'border-slate-200 hover:bg-slate-50'
-                        }`}
-                      >
-                        <div className="flex items-center justify-between">
-                          <span className="font-extrabold text-sm text-slate-900">U — Unresponsive (Koma / Tidak Sadar)</span>
-                        </div>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="p-4 rounded-2xl bg-slate-100 border border-slate-200 flex items-center justify-between gap-4">
-                  <div className="text-xs sm:text-sm text-slate-700 font-medium">
-                    Status respons mental pasien telah dicatat.
-                  </div>
                   <button
                     type="button"
-                    onClick={() => setCurrentStep('rujukan')}
-                    className="px-5 py-2.5 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm shadow-md"
+                    onClick={() => {
+                      setTidakMampuIkutiPerintah(true);
+                      setSkorNyeri(null);
+                    }}
+                    className={`p-5 sm:p-6 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      tidakMampuIkutiPerintah === true
+                        ? 'border-red-500 bg-red-50 ring-4 ring-red-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
                   >
-                    Lanjut ke Rujukan &rarr;
+                    <div>
+                      <h4 className="text-base sm:text-lg font-black text-slate-900">YA, Tidak Mampu</h4>
+                      <p className="text-xs text-red-700 font-semibold mt-0.5">MERAH (IMMEDIATE)</p>
+                    </div>
+                    <span className="w-8 h-8 rounded-full bg-red-100 text-red-700 flex items-center justify-center font-black flex-shrink-0">
+                      !
+                    </span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setTidakMampuIkutiPerintah(false);
+                      setAlgoSubStep(6);
+                    }}
+                    className={`p-5 sm:p-6 rounded-2xl border-2 text-left transition flex items-center justify-between ${
+                      tidakMampuIkutiPerintah === false
+                        ? 'border-emerald-500 bg-emerald-50 ring-4 ring-emerald-100 shadow-sm'
+                        : 'border-slate-200 hover:bg-slate-50'
+                    }`}
+                  >
+                    <div>
+                      <h4 className="text-base sm:text-lg font-black text-slate-900">TIDAK (Mampu Ikuti Perintah)</h4>
+                      <p className="text-xs text-slate-500 mt-0.5">Lanjut ke Pengukuran Nyeri (Face Pain Scale)</p>
+                    </div>
+                    <span className="w-8 h-8 rounded-full bg-emerald-100 text-emerald-700 flex items-center justify-center font-black flex-shrink-0">
+                      ✓
+                    </span>
                   </button>
                 </div>
+
+                {tidakMampuIkutiPerintah === true && (
+                  <div className="p-4 bg-red-50 rounded-2xl border border-red-200 text-xs sm:text-sm text-red-950 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <span>
+                      <strong>Tidak Mampu Mengikuti Perintah Sederhana:</strong> Kategorikan sebagai <strong>MERAH (IMMEDIATE)</strong>.
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep('tindak_lanjut')}
+                      className="px-5 py-2.5 rounded-xl font-bold bg-slate-900 text-white text-xs sm:text-sm whitespace-nowrap hover:bg-slate-800"
+                    >
+                      Lanjut ke Tindak Lanjut &rarr;
+                    </button>
+                  </div>
+                )}
 
                 <div className="flex items-center justify-between pt-4 border-t border-slate-100">
                   <button
                     type="button"
-                    onClick={() => setAlgoSubStep('3A')}
+                    onClick={() => setAlgoSubStep(4)}
                     className="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-slate-900"
                   >
-                    <ChevronLeft className="w-4 h-4" /> Kembali ke Step 3A (Respon Nyeri)
+                    <ChevronLeft className="w-4 h-4" /> Kembali ke Langkah 4
+                  </button>
+                </div>
+              </div>
+            )}
+
+            {/* SUB-STEP 6: PENGUKURAN NYERI (FACE PAIN SCALE 0-10) */}
+            {algoSubStep === 6 && (
+              <div className="space-y-6">
+                <div className="p-4 bg-amber-50 rounded-2xl border border-amber-200">
+                  <span className="text-xs uppercase font-black tracking-wider text-amber-800">
+                    LANGKAH 6 — PENGUKURAN NYERI (FACE PAIN SCALE)
+                  </span>
+                  <h3 className="text-xl sm:text-2xl font-black text-slate-900 mt-1">
+                    Pilih skor nyeri korban (Skala 0–10)
+                  </h3>
+                  <p className="text-xs sm:text-sm text-amber-900 mt-1">
+                    Skor <strong>8–10</strong> = MERAH &bull; Skor <strong>1–7</strong> = KUNING &bull; Skor <strong>0</strong> = HIJAU
+                  </p>
+                </div>
+
+                {/* Quick Range Cards */}
+                <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                  <button
+                    type="button"
+                    onClick={() => setSkorNyeri(0)}
+                    className={`p-4 rounded-2xl border-2 text-left transition ${
+                      skorNyeri === 0
+                        ? 'border-emerald-600 bg-emerald-50 ring-4 ring-emerald-100 shadow-md'
+                        : 'border-slate-200 hover:border-emerald-300 hover:bg-emerald-50/40'
+                    }`}
+                  >
+                    <div className="text-3xl">😀</div>
+                    <h4 className="text-base font-black text-slate-900 mt-2">SKOR 0</h4>
+                    <p className="text-xs text-emerald-700 font-bold">HIJAU (MINOR)</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSkorNyeri((prev) => (prev !== null && prev >= 1 && prev <= 7 ? prev : 4))}
+                    className={`p-4 rounded-2xl border-2 text-left transition ${
+                      skorNyeri !== null && skorNyeri >= 1 && skorNyeri <= 7
+                        ? 'border-amber-500 bg-amber-50 ring-4 ring-amber-100 shadow-md'
+                        : 'border-slate-200 hover:border-amber-300 hover:bg-amber-50/40'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1 text-3xl">
+                      <span>🙂</span>
+                      <span>😐</span>
+                      <span>🙁</span>
+                    </div>
+                    <h4 className="text-base font-black text-slate-900 mt-2">SKOR 1 – 7</h4>
+                    <p className="text-xs text-amber-700 font-bold">KUNING (DELAYED)</p>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setSkorNyeri((prev) => (prev !== null && prev >= 8 ? prev : 8))}
+                    className={`p-4 rounded-2xl border-2 text-left transition ${
+                      skorNyeri !== null && skorNyeri >= 8
+                        ? 'border-red-600 bg-red-50 ring-4 ring-red-100 shadow-md'
+                        : 'border-slate-200 hover:border-red-300 hover:bg-red-50/40'
+                    }`}
+                  >
+                    <div className="flex items-center gap-1 text-3xl">
+                      <span>😣</span>
+                      <span>😭</span>
+                    </div>
+                    <h4 className="text-base font-black text-slate-900 mt-2">SKOR 8 – 10</h4>
+                    <p className="text-xs text-red-700 font-bold">MERAH (IMMEDIATE)</p>
+                  </button>
+                </div>
+
+                {/* Specific 0-10 Face Pain Scale Picker */}
+                <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 space-y-3">
+                  <div className="flex items-center justify-between">
+                    <span className="text-xs font-bold text-slate-700">Pilih Skor Spesifik (Face Pain Scale 0–10):</span>
+                    <span className="text-xs font-bold font-mono px-2.5 py-1 rounded-lg bg-white border border-slate-200">
+                      Skor: {skorNyeri !== null ? `${skorNyeri} / 10` : 'Belum Dipilih'}
+                    </span>
+                  </div>
+                  <div className="grid grid-cols-4 sm:grid-cols-6 gap-2">
+                    {FACE_PAIN_SCALE.map((item) => (
+                      <button
+                        key={item.score}
+                        type="button"
+                        onClick={() => setSkorNyeri(item.score)}
+                        className={`p-2 rounded-xl border text-center transition flex flex-col items-center gap-0.5 ${
+                          skorNyeri === item.score
+                            ? 'bg-slate-900 text-white border-slate-900 shadow-md ring-2 ring-slate-400'
+                            : 'bg-white border-slate-200 hover:bg-slate-100 text-slate-800'
+                        }`}
+                      >
+                        <span className="text-xl leading-none">{item.face}</span>
+                        <span className="text-xs font-black">{item.score}</span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {skorNyeri !== null && (
+                  <div className="p-4 rounded-2xl bg-slate-100 border border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                    <div className="text-xs sm:text-sm text-slate-800">
+                      Skor nyeri <strong>{skorNyeri}/10</strong> &rarr; Kategori:{' '}
+                      <strong>{calculatedResult.label}</strong>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setCurrentStep('tindak_lanjut')}
+                      className="px-5 py-2.5 rounded-xl font-bold text-white bg-slate-900 hover:bg-slate-800 text-xs sm:text-sm shadow-md whitespace-nowrap"
+                    >
+                      Lanjut ke Tindak Lanjut &rarr;
+                    </button>
+                  </div>
+                )}
+
+                <div className="flex items-center justify-between pt-4 border-t border-slate-100">
+                  <button
+                    type="button"
+                    onClick={() => setAlgoSubStep(5)}
+                    className="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-slate-900"
+                  >
+                    <ChevronLeft className="w-4 h-4" /> Kembali ke Langkah 5
                   </button>
                 </div>
               </div>
@@ -1226,29 +997,29 @@ export const TriageWizard: React.FC = () => {
         )}
 
         {/* ============================================================ */}
-        {/* STEP 3: TUJUAN RUJUKAN & REKAP TRIASE */}
+        {/* STEP 3: TINDAK LANJUT PENANGANAN & SIMPAN */}
         {/* ============================================================ */}
-        {currentStep === 'rujukan' && (
+        {currentStep === 'tindak_lanjut' && (
           <form onSubmit={handleSubmit} className="space-y-6 animate-fadeIn">
             <div className="border-b border-slate-100 pb-4">
               <h2 className="text-xl font-bold text-slate-900 flex items-center gap-2">
-                <Hospital className="w-5 h-5 text-red-600" /> Langkah 3: Tujuan Rujukan & Rekap Triase
+                <Hospital className="w-5 h-5 text-red-600" /> Tindak Lanjut Penanganan
               </h2>
               <p className="text-xs sm:text-sm text-slate-500 mt-1">
-                Pilih rumah sakit rujukan dan konfirmasi hasil keputusan triase sebelum menyimpan data.
+                Konfirmasi hasil kategori TC-START dan tujuan rujukan sebelum menyimpan data.
               </p>
             </div>
 
             {/* Live Triage Result Preview Banner */}
             <div>
               <label className="block text-xs font-black uppercase text-slate-500 mb-2">
-                Hasil Kalkulasi Algoritma TC-START (Otomatis)
+                Hasil Kategori TC-START
               </label>
               <HasilBadge
                 kategori={calculatedResult.kategori}
                 prioritas={calculatedResult.prioritas}
                 size="hero"
-                showDescription={false}
+                showDescription={true}
               />
             </div>
 
@@ -1293,29 +1064,21 @@ export const TriageWizard: React.FC = () => {
               )}
             </div>
 
-            {/* Informasi Pengisian Data Tambahan */}
-            <div className="p-4 bg-blue-50 rounded-2xl border border-blue-200 text-xs sm:text-sm text-blue-900 flex items-start gap-3">
-              <Info className="w-5 h-5 text-blue-600 flex-shrink-0 mt-0.5" />
-              <div className="space-y-1">
-                <span className="font-bold block">Dokumentasi Klinis & Asesmen Transcultural</span>
-                <p className="text-blue-800 leading-relaxed text-xs">
-                  Sesuai alur penanganan cepat lapangan, pengisian <strong>GCS</strong>, <strong>Skor Nyeri</strong>, dan <strong>4 Pilar Transcultural Nursing</strong> dapat Anda lengkapi setelah hasil triase ini terbit atau sewaktu-waktu melalui menu <strong>Riwayat Pasien</strong>.
-                </p>
-              </div>
-            </div>
-
-            {/* Patient Summary Recap Card */}
+            {/* Ringkasan Asesmen Awal */}
             <div className="p-4 bg-slate-50 rounded-2xl border border-slate-200 text-xs sm:text-sm space-y-2">
               <div className="font-bold text-slate-800 border-b pb-1 flex items-center justify-between">
-                <span>Ringkasan Korban: {namaPasien}</span>
+                <span>{namaPasien.trim() || `Korban (${jenisKelamin})`}</span>
                 <span className="font-mono text-xs text-slate-500">{lokasiKejadian}</span>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-2 text-xs text-slate-600">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-2 text-xs text-slate-600">
                 <div>
-                  Petugas: <strong className="text-slate-800">{namaPetugas || 'Petugas Lapangan'}</strong>
+                  Jumlah Korban: <strong className="text-slate-800">{jumlahKorban}</strong>
                 </div>
-                <div>
-                  Klasifikasi: <strong className="text-slate-800">{calculatedResult.label}</strong>
+                <div className="capitalize">
+                  Bahasa: <strong className="text-slate-800">{bahasa}</strong>
+                </div>
+                <div className="capitalize">
+                  Gender: <strong className="text-slate-800">{jenisKelamin}</strong>
                 </div>
                 <div>
                   Rujukan: <strong className="text-slate-800">{tujuanRujukan === 'Lainnya' ? (customRujukan || 'RS Lainnya') : tujuanRujukan}</strong>
@@ -1330,7 +1093,7 @@ export const TriageWizard: React.FC = () => {
                 onClick={() => setCurrentStep('algoritma')}
                 className="inline-flex items-center gap-1 text-sm font-bold text-slate-600 hover:text-slate-900"
               >
-                <ChevronLeft className="w-4 h-4" /> Kembali ke Algoritma
+                <ChevronLeft className="w-4 h-4" /> Kembali ke Algoritme
               </button>
 
               <button

@@ -51,6 +51,7 @@ export const SettingsView: React.FC = () => {
 
   const handleResetData = () => {
     if (confirm('Apakah Anda yakin ingin mengatur ulang data demo triase? Data kustom akan digantikan dengan data percontohan.')) {
+      localStorage.removeItem('tc_start_triage_records_v2');
       localStorage.removeItem('tc_start_triage_records');
       window.location.reload();
     }

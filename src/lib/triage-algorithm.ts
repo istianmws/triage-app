@@ -11,149 +11,151 @@ export const TRIAGE_METADATA: Record<KategoriTriage, {
   rekomendasiTindakan: string;
 }> = {
   merah: {
-    label: 'MERAH / IMMEDIATE',
+    label: 'MERAH (IMMEDIATE)',
     prioritas: 1,
     warnaHex: '#DC2626',
     warnaBg: '#FEF2F2',
     warnaBorder: '#FCA5A5',
     warnaBadgeText: 'text-red-700 bg-red-100 border-red-300',
-    kriteriaKunci: 'Tidak mampu berjalan; RR > 30x/menit; nadi radial tidak teraba/CRT > 2 detik; atau tidak dapat mengikuti perintah sederhana (P/U).',
-    rekomendasiTindakan: 'Evakuasi & penanganan medis SEGERA ke RS Rujukan (Prioritas 1). Amankan jalan napas (Airway), berikan oksigenasi, kontrol perdarahan masif.',
+    kriteriaKunci: 'Perlu penanganan segera (Prioritas tertinggi): bernapas setelah pembukaan jalan napas, respirasi > 30 kali/menit, perfusi kapiler > 2 detik atau nadi < 60 / > 100 kali/menit, tidak mampu mengikuti perintah sederhana, atau skor nyeri 8–10.',
+    rekomendasiTindakan: 'Prioritaskan penanganan segera dan evakuasi ke fasilitas rujukan (Prioritas 1).',
   },
   kuning: {
-    label: 'KUNING / DELAYED',
+    label: 'KUNING (DELAYED)',
     prioritas: 2,
     warnaHex: '#D97706',
     warnaBg: '#FFFBEB',
     warnaBorder: '#FCD34D',
     warnaBadgeText: 'text-amber-700 bg-amber-100 border-amber-300',
-    kriteriaKunci: 'Tidak mampu berjalan, namun laju pernapasan RR ≤ 30x/menit, perfusi adekuat (nadi teraba, CRT ≤ 2 detik), dan sadar/mampu ikuti perintah sederhana (A/V).',
-    rekomendasiTindakan: 'Perawatan dapat ditunda sementara (Prioritas 2). Pantau ketat tanda-tanda vital secara berkala untuk deteksi perburukan (re-triage berkala).',
+    kriteriaKunci: 'Kondisi serius tetapi masih dapat ditunda sementara: tidak dapat berjalan, respirasi ≤ 30 kali/menit, perfusi normal, mampu mengikuti perintah sederhana, dan skor nyeri 1–7.',
+    rekomendasiTindakan: 'Penanganan dapat ditunda sementara sesuai kategori (Prioritas 2). Pantau kondisi secara berkala.',
   },
   hijau: {
-    label: 'HIJAU / MINOR',
+    label: 'HIJAU (MINOR)',
     prioritas: 3,
     warnaHex: '#059669',
     warnaBg: '#ECFDF5',
     warnaBorder: '#6EE7B7',
     warnaBadgeText: 'text-emerald-700 bg-emerald-100 border-emerald-300',
-    kriteriaKunci: 'Pasien dapat berjalan sendiri ke arah petugas, laju napas & sirkulasi stabil, cedera minimal.',
-    rekomendasiTindakan: 'Luka ringan/rawat jalan (Prioritas 3). Arahkan ke titik kumpul aman / puskesmas terdekat, berikan pertolongan pertama dasar & edukasi.',
+    kriteriaKunci: 'Cedera relatif ringan: korban dapat berjalan (walking wounded), atau respirasi, perfusi, status mental normal dengan skor nyeri 0.',
+    rekomendasiTindakan: 'Lanjutkan pemantauan dan penanganan sesuai kondisi (Prioritas 3).',
   },
   hitam: {
-    label: 'HITAM / EXPECTANT',
+    label: 'HITAM (DECEASED)',
     prioritas: 4,
     warnaHex: '#1E293B',
     warnaBg: '#F1F5F9',
     warnaBorder: '#94A3B8',
     warnaBadgeText: 'text-slate-800 bg-slate-200 border-slate-400',
-    kriteriaKunci: 'Tidak ada tanda napas spontan meski jalan napas telah dimanipulasi/dibuka (head tilt-chin lift/jaw thrust).',
-    rekomendasiTindakan: 'Korban meninggal dunia / tidak dapat diselamatkan (Prioritas 4). Tempatkan di area terpisah/kantong jenazah, hormati nilai budaya/keluarga, utamakan korban yang masih hidup.',
+    kriteriaKunci: 'Tidak bernapas setelah pembukaan jalan napas (head tilt / open airway).',
+    rekomendasiTindakan: 'Tandai sebagai kategori hitam sesuai algoritme TC-START (Prioritas 4).',
   },
 };
 
 /**
- * Pure function to calculate TC-START Triage outcome based on official clinical flowchart
+ * Pure function to calculate TC-START Triage outcome based on Algoritme Instrumen TC-START Triage
  */
 export function hitungTriage(input: TriageAlgorithmInput): TriageResult {
-  // STEP 1 — DAPAT BERJALAN?
+  // STEP 1 — PENILAIAN KEMAMPUAN BERJALAN (Walking Wounded)
   if (input.dapatBerjalan) {
     return {
       kategori: 'hijau',
       prioritas: 3,
       label: TRIAGE_METADATA.hijau.label,
-      penjelasan: 'Pasien mampu berjalan mandiri ke arah petugas saat dipanggil.',
+      penjelasan: 'Korban dapat berjalan (walking wounded).',
       kriteriaKunci: TRIAGE_METADATA.hijau.kriteriaKunci,
       rekomendasiTindakan: TRIAGE_METADATA.hijau.rekomendasiTindakan,
     };
   }
 
-  // STEP 2 — BERNAPAS?
+  // STEP 2 — PENILAIAN RESPIRASI
   if (input.bernapas === false) {
     if (input.bernapasSetelahAirway === true) {
       return {
         kategori: 'merah',
         prioritas: 1,
         label: TRIAGE_METADATA.merah.label,
-        penjelasan: 'Pasien tidak bernapas spontan awal, tetapi mulai bernapas setelah jalan napas dibuka.',
+        penjelasan: 'Korban bernapas setelah pembukaan jalan napas (head tilt / open airway).',
         kriteriaKunci: TRIAGE_METADATA.merah.kriteriaKunci,
         rekomendasiTindakan: TRIAGE_METADATA.merah.rekomendasiTindakan,
       };
-    } else {
-      return {
-        kategori: 'hitam',
-        prioritas: 4,
-        label: TRIAGE_METADATA.hitam.label,
-        penjelasan: 'Pasien henti napas dan tidak ada tanda napas setelah jalan napas dibuka (Airway Maneuver).',
-        kriteriaKunci: TRIAGE_METADATA.hitam.kriteriaKunci,
-        rekomendasiTindakan: TRIAGE_METADATA.hitam.rekomendasiTindakan,
-      };
     }
+
+    return {
+      kategori: 'hitam',
+      prioritas: 4,
+      label: TRIAGE_METADATA.hitam.label,
+      penjelasan: 'Korban tetap tidak bernapas setelah pembukaan jalan napas (head tilt / open airway).',
+      kriteriaKunci: TRIAGE_METADATA.hitam.kriteriaKunci,
+      rekomendasiTindakan: TRIAGE_METADATA.hitam.rekomendasiTindakan,
+    };
   }
 
-  // Laju pernapasan (RR)
-  const isHighRR = (input.frekuensiPernafasan !== undefined && input.frekuensiPernafasan > 30) || input.rrKategori === '>30';
-  if (isHighRR) {
+  // STEP 3 — PENILAIAN FREKUENSI RESPIRASI (> 30 kali/menit)
+  if (input.respirasiLebih30 === true) {
     return {
       kategori: 'merah',
       prioritas: 1,
       label: TRIAGE_METADATA.merah.label,
-      penjelasan: `Frekuensi pernapasan sangat cepat (RR: ${input.frekuensiPernafasan ? input.frekuensiPernafasan + 'x/m' : '> 30x/menit'}).`,
+      penjelasan: 'Frekuensi respirasi > 30 kali/menit.',
       kriteriaKunci: TRIAGE_METADATA.merah.kriteriaKunci,
       rekomendasiTindakan: TRIAGE_METADATA.merah.rekomendasiTindakan,
     };
   }
 
-  // STEP 3 — PERFUSI (Nadi Radial & CRT)
-  const nadiTeraba = input.nadiRadialTeraba !== false;
-  const crtNormal = input.crt !== '>2s';
-  const perfusiAdekuat = nadiTeraba && crtNormal;
-
-  if (!perfusiAdekuat) {
-    const alasan = !nadiTeraba ? 'Nadi tidak adekuat (> 100 x/menit atau < 60 x/menit)' : 'Capillary Refill Time (CRT) > 2 detik (perfusi buruk)';
+  // STEP 4 — PENILAIAN PERFUSI (Perfusi kapiler > 2 detik atau Nadi < 60 / > 100 kali/menit)
+  if (input.perfusiTerganggu === true) {
     return {
       kategori: 'merah',
       prioritas: 1,
       label: TRIAGE_METADATA.merah.label,
-      penjelasan: `Gangguan perfusi/sirkulasi tidak adekuat: ${alasan}.`,
+      penjelasan: 'Terdapat gangguan perfusi (perfusi kapiler > 2 detik atau nadi < 60 / > 100 kali/menit).',
       kriteriaKunci: TRIAGE_METADATA.merah.kriteriaKunci,
       rekomendasiTindakan: TRIAGE_METADATA.merah.rekomendasiTindakan,
     };
   }
 
-  // STEP 3A — RESPON NYERI (SKALA NYERI NUMERIK 0–10)
-  // Nilai nyeri sesuai cara pasien mengekspresikan (verbal / nonverbal)
-  // Skala 9–10 -> MERAH (Immediate, Prioritas 1)
-  if (input.skorNyeri !== undefined && input.skorNyeri >= 9) {
+  // STEP 5 — PENILAIAN STATUS MENTAL (Tidak mampu mengikuti perintah sederhana)
+  if (input.tidakMampuIkutiPerintah === true) {
     return {
       kategori: 'merah',
       prioritas: 1,
       label: TRIAGE_METADATA.merah.label,
-      penjelasan: `Respon nyeri sangat hebat / ekstrem (Skala Nyeri ${input.skorNyeri}/10, Skala 9–10) mengindikasikan trauma kritis atau ancaman syok tersembunyi.`,
+      penjelasan: 'Korban tidak mampu mengikuti perintah sederhana.',
       kriteriaKunci: TRIAGE_METADATA.merah.kriteriaKunci,
       rekomendasiTindakan: TRIAGE_METADATA.merah.rekomendasiTindakan,
     };
   }
 
-  // STEP 4 — STATUS MENTAL (GCS / AVPU)
-  const statusAvpu = input.statusMentalAvpu || 'A';
-  if (statusAvpu === 'P' || statusAvpu === 'U') {
+  // STEP 6 — PENGUKURAN NYERI (Face Pain Scale 0–10)
+  if (input.skorNyeri !== undefined && input.skorNyeri >= 8) {
     return {
       kategori: 'merah',
       prioritas: 1,
       label: TRIAGE_METADATA.merah.label,
-      penjelasan: `Penurunan kesadaran berat (AVPU: ${statusAvpu === 'P' ? 'Pain / Hanya respons nyeri' : 'Unresponsive / Tidak responsif'}).`,
+      penjelasan: `Pengukuran nyeri Face Pain Scale menunjukkan skor ${input.skorNyeri}/10 (skor 8–10).`,
       kriteriaKunci: TRIAGE_METADATA.merah.kriteriaKunci,
       rekomendasiTindakan: TRIAGE_METADATA.merah.rekomendasiTindakan,
     };
   }
 
-  // Jika sadar (A atau V), perfusi adekuat, dan nyeri toleran (skala 1-8 / 0-8)
+  if (input.skorNyeri === 0) {
+    return {
+      kategori: 'hijau',
+      prioritas: 3,
+      label: TRIAGE_METADATA.hijau.label,
+      penjelasan: 'Respirasi, perfusi, dan status mental normal dengan skor nyeri Face Pain Scale 0/10.',
+      kriteriaKunci: TRIAGE_METADATA.hijau.kriteriaKunci,
+      rekomendasiTindakan: TRIAGE_METADATA.hijau.rekomendasiTindakan,
+    };
+  }
+
+  // Skor nyeri 1–7 -> KUNING (DELAYED)
   return {
     kategori: 'kuning',
     prioritas: 2,
     label: TRIAGE_METADATA.kuning.label,
-    penjelasan: `Pasien tidak mampu berjalan, pernapasan stabil (RR ≤ 30), perfusi adekuat, respon nyeri terkontrol${input.skorNyeri !== undefined ? ` (skala ${input.skorNyeri})` : ''}, dan mampu ikuti perintah sederhana (A/V).`,
+    penjelasan: `Respirasi ≤ 30 kali/menit, perfusi normal, mampu mengikuti perintah sederhana, dan skor nyeri Face Pain Scale ${input.skorNyeri ?? '1–7'}/10 (skor 1–7).`,
     kriteriaKunci: TRIAGE_METADATA.kuning.kriteriaKunci,
     rekomendasiTindakan: TRIAGE_METADATA.kuning.rekomendasiTindakan,
   };
